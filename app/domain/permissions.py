@@ -1,0 +1,54 @@
+# -*- coding: utf-8 -*-
+"""Định nghĩa vai trò và danh sách quyền chi tiết RBAC cho Smart Homestay."""
+
+from __future__ import annotations
+
+ROLE_GUEST = "GUEST"
+ROLE_HOUSEKEEPING_STAFF = "HOUSEKEEPING_STAFF"
+ROLE_MANAGER = "MANAGER"
+ROLE_OWNER = "OWNER"
+
+ALL_ROLES = {ROLE_GUEST, ROLE_HOUSEKEEPING_STAFF, ROLE_MANAGER, ROLE_OWNER}
+
+PERM_BOOKING_CREATE_OWN = "booking:create_own"
+PERM_BOOKING_CONFIRM_CHECKIN = "booking:confirm_checkin"
+PERM_BOOKING_RECONCILE = "booking:reconcile"
+PERM_CLEANING_VIEW = "cleaning:view"
+PERM_CLEANING_CONFIRM = "cleaning:confirm"
+PERM_TEMP_CODE_APPROVE = "temp_code:approve"
+PERM_TEMP_CODE_VIEW = "temp_code:view"
+PERM_TEMP_CODE_RESET = "temp_code:reset"
+PERM_TEMP_CODE_REVOKE = "temp_code:revoke"
+PERM_SETTINGS_MANAGE = "settings:manage"
+PERM_AUDIT_VIEW = "audit:view"
+PERM_USERS_MANAGE_RBAC = "users:manage_rbac"
+
+DEFAULT_PERMISSIONS_BY_ROLE: dict[str, list[str]] = {
+    ROLE_GUEST: [PERM_BOOKING_CREATE_OWN],
+    ROLE_HOUSEKEEPING_STAFF: [PERM_CLEANING_VIEW, PERM_CLEANING_CONFIRM],
+    ROLE_MANAGER: [
+        PERM_BOOKING_CONFIRM_CHECKIN,
+        PERM_BOOKING_RECONCILE,
+        PERM_CLEANING_VIEW,
+        PERM_CLEANING_CONFIRM,
+        PERM_TEMP_CODE_APPROVE,
+        PERM_TEMP_CODE_VIEW,
+        PERM_TEMP_CODE_RESET,
+        PERM_TEMP_CODE_REVOKE,
+        PERM_SETTINGS_MANAGE,
+        PERM_AUDIT_VIEW,
+    ],
+    ROLE_OWNER: [
+        PERM_BOOKING_CONFIRM_CHECKIN,
+        PERM_BOOKING_RECONCILE,
+        PERM_CLEANING_VIEW,
+        PERM_CLEANING_CONFIRM,
+        PERM_TEMP_CODE_APPROVE,
+        PERM_TEMP_CODE_VIEW,
+        PERM_TEMP_CODE_RESET,
+        PERM_TEMP_CODE_REVOKE,
+        PERM_SETTINGS_MANAGE,
+        PERM_AUDIT_VIEW,
+        PERM_USERS_MANAGE_RBAC,
+    ],
+}

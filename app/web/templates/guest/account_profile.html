@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ cá nhân — Smart Homestay{% endblock %}
+
+{% block header %}
+<header class="sticky top-0 z-30 bg-white border-b border-[#DCE3EC] safe-top">
+  <div class="w-full md:max-w-[1160px] mx-auto px-3.5 md:px-6 pb-2.5 md:py-2.5 flex items-center gap-2.5">
+    <a href="/account" aria-label="Quay lại Tài khoản" class="w-9 h-9 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] hover:border-[#0F766E]">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <span class="font-bold text-[15px] text-[#0F172A]">Hồ sơ cá nhân</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-3 md:space-y-4 pb-4 w-full md:max-w-[640px]">
+  <div class="space-y-0.5">
+    <div class="text-xs font-semibold text-[#0F766E]">Tài khoản</div>
+    <h1 class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Hồ sơ cá nhân</h1>
+    <p class="text-xs text-[#475569]">Thông tin dùng để xác nhận đặt phòng và gửi thông báo.</p>
+  </div>
+
+  <div id="profileToast" role="status" class="hidden rounded-xl bg-[#ECFDF5] border border-[#0F766E]/30 px-3 py-2 text-xs font-semibold text-[#0F766E]"></div>
+
+  <form onsubmit="saveProfilePage(event)" class="space-y-3">
+    <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+      <label class="block">
+        <span class="block text-xs font-semibold text-[#475569] mb-1.5">Họ và tên</span>
+        <input id="profFullName" type="text" value="{{ current_user.full_name }}" required minlength="2"
+               class="w-full min-h-[44px] px-3.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-sm font-medium text-[#0F172A]" />
+      </label>
+
+      <label class="block">
+        <span class="block text-xs font-semibold text-[#475569] mb-1.5">Số điện thoại</span>
+        <input id="profPhone" type="tel" value="{{ current_user.phone or current_user.email or '' }}" required
+               class="w-full min-h-[44px] px-3.5 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-sm font-mono font-medium text-[#0F172A]" />
+      </label>
+    </section>
+
+    <button id="btnSaveProfile" type="submit" class="w-full min-h-[48px] rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold transition shadow-sm">
+      Lưu thay đổi
+    </button>
+  </form>
+</div>
+
+<script>
+  async function saveProfilePage(e) {
+    e.preventDefault();
+    const t = document.getElementById('profileToast');
+    const btn = document.getElementById('btnSaveProfile');
+    btn.disabled = true;
+    btn.textContent = 'Đang lưu...';
+    t.classList.add('hidden');
+    try {
+      const resp = await fetch('/api/v1/guests/me/profile', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          full_name: document.getElementById('profFullName').value,
+          phone: document.getElementById('profPhone').value,
+        })
+      });
+      const data = await resp.json();
+      t.classList.remove('hidden');
+      if (!resp.ok) {
+        t.className = 'rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#B91C1C]';
+        t.textContent = (data.detail && data.detail.message_vi) || 'Không thể cập nhật hồ sơ.';
+      } else {
+        t.className = 'rounded-xl bg-[#ECFDF5] border border-[#0F766E]/30 px-3 py-2 text-xs font-semibold text-[#0F766E]';
+        t.textContent = 'Đã cập nhật thông tin hồ sơ cá nhân.';
+      }
+    } catch (err) {
+      t.className = 'rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#B91C1C]';
+      t.textContent = 'Lỗi kết nối máy chủ.';
+      t.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Lưu thay đổi';
+    }
+  }
+</script>
+{% endblock %}

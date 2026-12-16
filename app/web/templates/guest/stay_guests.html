@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Danh sách Người ở cùng — Smart Homestay{% endblock %}
+
+{% block content %}
+<div class="space-y-3.5 pb-6">
+  <div class="flex items-center justify-between gap-2">
+    <div>
+      <p class="text-[11px] font-mono font-bold text-[#0F766E]">{{ booking.booking_code }} · Phòng {{ room.code if room else '' }}</p>
+      <h1 class="text-base font-extrabold text-[#0F172A]">Danh sách Người ở cùng</h1>
+    </div>
+    <a href="/bookings/{{ booking.booking_code }}" class="inline-flex items-center px-3 min-h-[44px] rounded-xl border border-[#DCE3EC] bg-white text-xs font-bold">
+      Quay lại
+    </a>
+  </div>
+
+  <!-- Thông báo chính sách dữ liệu cá nhân 12 tháng -->
+  <section class="rounded-2xl bg-[#F0FDFA] border border-[#99F6E4] p-3.5 text-xs text-[#0F766E] space-y-1">
+    <p class="font-extrabold">Thông báo xử lý dữ liệu cá nhân (Luật 91/2025/QH15)</p>
+    <p class="leading-relaxed">
+      Thông tin người ở cùng chỉ dùng để quản lý lưu trú tại homestay (tạm thời chưa gửi lên cổng công an ở phiên bản hiện tại)
+      và được lưu trữ theo <strong>chính sách 12 tháng</strong> đã được homestay phê duyệt trước khi tự động ẩn danh hóa.
+    </p>
+  </section>
+
+  <!-- Danh sách hiện tại -->
+  <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2.5 shadow-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="text-sm font-extrabold text-[#0F172A]">Đã khai báo ({{ guests|length }}/{{ room.max_guests if room else 1 }} khách)</h2>
+      <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">Tối đa {{ room.max_guests if room else 1 }}</span>
+    </div>
+    {% if guests %}
+      <div class="divide-y divide-[#F1F5F9] text-xs">
+        {% for g in guests %}
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-[#0F172A]">{{ g.full_name }}</div>
+            <div class="text-[#475569]">{{ g.gender }} · {{ g.date_of_birth }} · {{ g.nationality_code }}</div>
+          </div>
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0]">
+            {{ g.document_type }}: {{ g.document_number_masked }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-xs text-[#475569]">Chưa có người lưu trú nào được khai báo.</p>
+    {% endif %}
+  </section>
+
+  <!-- Form thêm người ở cùng -->
+  <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+    <h2 class="text-sm font-extrabold text-[#0F172A]">Thêm người ở cùng</h2>
+    <div id="sgAlert" role="alert" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
+
+    <form onsubmit="submitStayGuest(event)" class="space-y-2.5">
+      <input id="sgName" type="text" required placeholder="Họ và tên đầy đủ" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="sgGender" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm">
+          <option value="MALE">Nam</option>
+          <option value="FEMALE">Nữ</option>
+          <option value="OTHER">Khác</option>
+        </select>
+        <input id="sgDob" type="date" required class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-2 text-xs" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="sgDocType" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm">
+          <option value="CCCD">CCCD</option>
+          <option value="PASSPORT">Hộ chiếu</option>
+        </select>
+        <input id="sgNat" type="text" value="VN" maxlength="10" required placeholder="Quốc tịch (VN)" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm uppercase" />
+      </div>
+      <input id="sgDocNum" type="text" inputmode="text" required placeholder="Số CCCD hoặc Hộ chiếu" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm font-mono" />
+
+      <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#0F172A]">
+        <input id="sgConsent" type="checkbox" required class="mt-0.5 w-4 h-4 accent-[#0F766E]" />
+        <span>Tôi đã đọc thông báo và đồng ý cho phép xử lý, lưu trữ dữ liệu cá nhân trong thời hạn <strong>12 tháng</strong> theo chính sách của homestay.</span>
+      </label>
+
+      <button
+        type="submit"
+        {% if (guests|length) >= (room.max_guests if room else 1) %}disabled{% endif %}
+        class="w-full min-h-[48px] rounded-xl bg-[#0F766E] disabled:bg-[#94A3B8] text-white text-sm font-extrabold"
+      >
+        {% if (guests|length) >= (room.max_guests if room else 1) %}
+          Đã đủ số khách tối đa ({{ room.max_guests if room else 1 }})
+        {% else %}
+          Lưu thông tin người ở
+        {% endif %}
+      </button>
+    </form>
+  </section>
+</div>
+
+<script>
+async function submitStayGuest(e) {
+  e.preventDefault();
+  const box = document.getElementById('sgAlert');
+  const r = await fetch('/api/v1/bookings/{{ booking.booking_code }}/stay-guests', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      full_name: document.getElementById('sgName').value,
+      gender: document.getElementById('sgGender').value,
+      date_of_birth: document.getElementById('sgDob').value,
+      nationality_code: document.getElementById('sgNat').value,
+      document_type: document.getElementById('sgDocType').value,
+      document_number: document.getElementById('sgDocNum').value,
+      consent_accepted: document.getElementById('sgConsent').checked,
+    })
+  });
+  const d = await r.json();
+  box.classList.remove('hidden');
+  if (!r.ok) {
+    box.className = 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3 text-xs font-semibold';
+    box.textContent = d.detail?.message_vi || 'Không thể lưu thông tin người ở.';
+    return;
+  }
+  window.location.reload();
+}
+</script>
+{% endblock %}

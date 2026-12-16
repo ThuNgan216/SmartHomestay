@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+{% block title %}{{ quote.room_name }} — Smart Homestay{% endblock %}
+
+{% block content %}
+<div class="space-y-3 md:space-y-5 pb-24 md:pb-6">
+  <!-- Thanh tiến trình Đặt phòng • Bước 1/4 (Figma G02) -->
+  <div class="space-y-1.5">
+    <div class="text-xs font-semibold text-[#0F766E]">Đặt phòng • Bước 1/4</div>
+    <div class="grid grid-cols-4 gap-1.5">
+      <span class="h-1 rounded-full bg-[#0F766E]"></span>
+      <span class="h-1 rounded-full bg-[#CBD5E1]"></span>
+      <span class="h-1 rounded-full bg-[#CBD5E1]"></span>
+      <span class="h-1 rounded-full bg-[#CBD5E1]"></span>
+    </div>
+    <div class="hidden md:block text-[26px] leading-tight font-extrabold text-[#0F172A] pt-1">Chi tiết phòng</div>
+  </div>
+
+  {% if reconfirm_alert %}
+  <div role="alert" class="rounded-2xl p-3 bg-[#FEF3C7] border border-[#F59E0B] text-xs font-semibold text-[#92400E]">
+    {{ reconfirm_alert }}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start">
+  <!-- Card 1: Ảnh nhiều góc phòng & mô tả chi tiết -->
+  <section class="md:col-span-7 bg-white rounded-2xl border border-[#DCE3EC] p-3.5 md:p-5 space-y-2.5 md:space-y-3 shadow-sm">
+    <div class="relative rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#F1F5F9]">
+      <img id="heroRoomImg" src="/static/images/room-studio-main.jpg" alt="{{ quote.room_name }}"
+           class="w-full h-44 md:h-[320px] object-cover" />
+      <span id="heroAvailBadge" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold {% if quote.is_available %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#FEF3C7] text-[#92400E]{% endif %} shadow-sm">
+        {{ quote.availability_label_vi }}
+      </span>
+    </div>
+
+    <!-- Dải 4 góc phòng bấm đổi ảnh chính -->
+    <div class="grid grid-cols-4 gap-1.5 md:gap-2.5" role="group" aria-label="Các góc phòng">
+      {% set gallery = [
+        ('/static/images/room-studio-main.jpg', 'Tổng quan'),
+        ('/static/images/room-studio-balcony.jpg', 'Ban công'),
+        ('/static/images/room-studio-kitchen.png', 'Khu bếp'),
+        ('/static/images/room-studio-bath.png', 'Phòng tắm')
+      ] %}
+      {% for src, lbl in gallery %}
+      <button type="button" onclick="selectGalleryImg('{{ src }}', this)"
+              class="gal-thumb rounded-lg overflow-hidden border-2 {% if loop.first %}border-[#0F766E]{% else %}border-[#E2E8F0]{% endif %} focus:outline-none">
+        <img src="{{ src }}" alt="{{ lbl }}" class="w-full h-12 md:h-20 object-cover" />
+      </button>
+      {% endfor %}
+    </div>
+
+    <div>
+      <h1 class="text-[19px] md:text-2xl leading-snug font-extrabold text-[#0F172A]">{{ quote.room_name }}</h1>
+      <p class="text-xs md:text-sm text-[#475569] mt-1 leading-relaxed">
+        Tối đa {{ quote.max_guests }} khách • {{ quote.description }} Khóa cửa thông minh 6 số tự động, Wi-Fi tốc độ cao và điều hòa riêng.
+      </p>
+    </div>
+  </section>
+
+  <!-- Cột phải trên máy tính: Gói + Chi phí + Đặt phòng ngay -->
+  <div class="md:col-span-5 space-y-3">
+  <!-- Card 2: Chọn gói lưu trú & Lịch nhận/trả (cập nhật ngay trên trang, giữ nguyên cuộn) -->
+  <section id="detailScheduleSection" class="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 md:p-4 space-y-3 shadow-sm">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-extrabold text-[#0F172A]">Chọn gói lưu trú</h2>
+      <span class="text-[11px] font-mono font-semibold text-[#475569]">Ngày {{ quote.check_in_at.strftime('%d/%m/%Y') }}</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      {% for pcode, pname in [('HOURLY_3H','3 giờ'),('HOURLY_6H','6 giờ'),('HOURLY_12H','12 giờ'),('OVERNIGHT','Qua đêm')] %}
+      <button type="button" data-pkg="{{ pcode }}" onclick="selectDetailPackage('{{ pcode }}')"
+              class="pkg-detail-btn min-h-[44px] px-3 py-2 rounded-full border text-xs font-bold flex items-center justify-center gap-1 transition {% if quote.package_code == pcode %}bg-[#0F766E] text-white border-[#0F766E]{% else %}bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#0F766E]{% endif %}">
+        <span>{{ pname }}</span>
+        <span>•</span>
+        <span class="font-mono">{{ quote.all_package_prices.get(pcode, 0) | vnd }}</span>
+      </button>
+      {% endfor %}
+      <button type="button" data-pkg="MULTI_DAY" onclick="selectDetailPackage('MULTI_DAY')"
+              class="col-span-2 pkg-detail-btn min-h-[44px] px-3 py-2 rounded-full border text-xs font-bold flex items-center justify-center gap-1 transition {% if quote.package_code == 'MULTI_DAY' %}bg-[#0F766E] text-white border-[#0F766E]{% else %}bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#0F766E]{% endif %}">
+        <span>Nhiều ngày</span>
+        <span>•</span>
+        <span class="font-mono">{{ quote.all_package_prices.get('OVERNIGHT', 0) | vnd }}/đêm</span>
+      </button>
+    </div>
+
+    <!-- Ngày trả phòng (chỉ hiện khi chọn Nhiều ngày) -->
+    <div id="detailCheckoutDateWrap" class="{% if quote.package_code != 'MULTI_DAY' %}hidden{% endif %} space-y-1.5 pt-0.5">
+      <label for="detailCheckoutInput" class="block text-xs font-semibold text-[#475569]">Ngày trả phòng (14:00 nhận → 12:00 trả)</label>
+      <input id="detailCheckoutInput" type="date" value="{{ check_out_date }}" onchange="onDetailCheckoutDateChange(this.value)"
+             class="w-full h-[42px] px-3 rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] text-xs font-mono font-bold focus:outline-none" />
+    </div>
+
+    <!-- Khu vực lịch nhận phòng: báo chọn lại nếu giờ cũ không hợp lệ với gói mới -->
+    <div id="detailCheckinTimeWrap" class="{% if quote.package_code == 'MULTI_DAY' %}hidden{% endif %} space-y-2 pt-0.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold text-[#475569]">Giờ nhận phòng</span>
+        <div class="flex items-center gap-2">
+          <span id="detailCheckinBadge" class="px-2.5 py-0.5 rounded-lg font-mono font-bold bg-[#ECFDF5] text-[#0F766E]">{{ check_in_time }}</span>
+          <button type="button" onclick="toggleDetailSlots()" class="text-[11px] font-bold text-[#0F766E] underline">Đổi giờ</button>
+        </div>
+      </div>
+
+      <div id="detailSlotNotice" role="alert" class="hidden rounded-xl bg-[#FEF3C7] border border-[#F59E0B] px-3 py-2 text-xs font-semibold text-[#92400E]"></div>
+
+      <div id="detailSlotsWrap" class="hidden space-y-1.5">
+        <div id="detailSlotsGrid" class="grid grid-cols-3 gap-1.5"></div>
+      </div>
+    </div>
+
+    <div id="detailTimelineBar" class="rounded-xl bg-[#0F172A] px-3.5 py-2.5 text-white flex items-center justify-between font-mono text-xs font-bold">
+      <span id="detailTimelineIn" class="text-[#5EEAD4]">{{ quote.check_in_at.strftime('%H:%M (%d/%m)') }}</span>
+      <span class="text-white">→</span>
+      <span id="detailTimelineOut">{{ quote.check_out_at.strftime('%H:%M (%d/%m)') }}</span>
+    </div>
+  </section>
+
+  <!-- Card 3: Chi phí & Nội quy -->
+  <section class="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 space-y-2.5 shadow-sm">
+    <div class="space-y-1.5 text-xs">
+      <div class="flex justify-between items-center py-0.5">
+        <span class="text-[#475569]">Tổng giá gói</span>
+        <strong id="detailTotalVnd" class="font-mono text-sm text-[#0F172A]">{{ quote.total_vnd | vnd }}</strong>
+      </div>
+      <div class="flex justify-between items-center px-3 py-2 rounded-xl bg-[#ECFDF5] text-[#0F766E] font-bold">
+        <span>Tiền cọc 50%</span>
+        <span id="detailDepositVnd" class="font-mono text-sm">{{ quote.deposit_50_vnd | vnd }}</span>
+      </div>
+      <div class="flex justify-between items-center py-0.5 text-[#475569]">
+        <span>50% còn lại</span>
+        <span id="detailRemainingVnd" class="font-mono font-semibold text-[#0F172A]">{{ quote.remaining_50_vnd | vnd }}</span>
+      </div>
+    </div>
+
+    <div id="detailPayNotice" class="rounded-xl p-2.5 bg-[#FEF3C7]/70 border border-[#FCD34D] text-[11.5px] text-[#92400E] leading-relaxed">
+      Sau khi mở cửa check-in, vui lòng thanh toán 50% còn lại. Mã cửa gửi lúc <strong id="detailCodeDeliverAt" class="font-mono">{{ quote.code_deliver_at.strftime('%H:%M') }}</strong>, mở từ <strong id="detailCodeCheckinAt" class="font-mono">{{ quote.check_in_at.strftime('%H:%M') }}</strong>.
+    </div>
+
+    <details class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs">
+      <summary class="font-bold text-[#0F172A] cursor-pointer">Nội quy và chính sách hủy phòng</summary>
+      <div class="mt-2 space-y-1.5 text-[11.5px] text-[#334155]">
+        <p class="whitespace-pre-line text-[#475569]">{{ quote.rules_text_vi | replace('(UTC+7)', '') | replace('UTC+7', 'giờ Việt Nam') }}</p>
+        <div class="font-semibold text-[#0F172A]">Chính sách hoàn cọc (tính theo giờ Việt Nam):</div>
+        <ul class="space-y-1">
+          <li>• Hủy trước giờ nhận phòng từ 24 giờ trở lên: hoàn 100% tiền cọc.</li>
+          <li>• Hủy trước giờ nhận phòng từ 12 đến dưới 24 giờ: hoàn 50% tiền cọc.</li>
+          <li>• Hủy trước giờ nhận phòng dưới 12 giờ hoặc không đến nhận phòng: không hoàn tiền cọc.</li>
+        </ul>
+      </div>
+    </details>
+
+    <label class="flex items-start gap-2.5 min-h-[44px] pt-0.5 cursor-pointer text-xs font-medium text-[#334155]">
+      <input id="rulesChk" type="checkbox" class="mt-0.5 size-5 rounded accent-[#0F766E] shrink-0" />
+      <span>Tôi đã đọc và đồng ý với nội quy homestay và chính sách hủy phòng</span>
+    </label>
+
+    <div id="detailErr" role="alert" class="hidden rounded-xl p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] text-xs font-semibold text-[#B91C1C]"></div>
+
+    <div id="detailConflictAlert" role="alert" class="{% if quote.is_available %}hidden{% endif %} rounded-xl p-2.5 bg-[#FEF3C7] border border-[#F59E0B] text-xs font-semibold text-[#92400E]">
+      {{ quote.conflict_reason or 'Phòng đang bận trong khung giờ này.' }}
+    </div>
+  </section>
+
+  <!-- Thanh hành động trên máy tính (Figma G02 Desktop) -->
+  <div class="hidden md:flex bg-white rounded-2xl border border-[#DCE3EC] p-4 items-center justify-between gap-4 shadow-sm">
+    <div>
+      <div class="text-xs font-medium text-[#475569]">Cọc 50% ngay</div>
+      <div class="detail-sticky-deposit font-mono text-xl font-extrabold text-[#0F766E]">{{ quote.deposit_50_vnd | vnd }}</div>
+    </div>
+    {% if current_user %}
+    <button type="button" onclick="startBookingDraft()" class="detail-cta-btn flex-1 min-h-[48px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold disabled:opacity-45 transition" {% if not quote.is_available %}disabled{% endif %}>
+      Đặt phòng ngay →
+    </button>
+    {% else %}
+    <a href="/auth?room_id={{ quote.room_id }}&amp;package_code={{ quote.package_code }}&amp;check_in_date={{ check_in_date }}&amp;check_in_time={{ check_in_time }}"
+       class="detail-cta-link flex-1 inline-flex items-center justify-center min-h-[48px] px-5 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold transition {% if not quote.is_available %}pointer-events-none opacity-45{% endif %}">
+      Đặt phòng ngay →
+    </a>
+    {% endif %}
+  </div>
+  </div>
+  </div>
+</div>
+
+<!-- Thanh hành động cố định dưới cùng trên điện thoại (Figma G02 Mobile) -->
+<div class="md:hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-white border-t border-[#DCE3EC] px-3.5 py-2.5 safe-bottom flex items-center justify-between gap-3 shadow-lg">
+  <div>
+    <div class="text-[11px] font-medium text-[#475569]">Cọc 50% ngay</div>
+    <div id="detailStickyDepositVnd" class="detail-sticky-deposit font-mono text-base font-extrabold text-[#0F766E]">{{ quote.deposit_50_vnd | vnd }}</div>
+  </div>
+  {% if current_user %}
+  <button id="detailCtaBtn" type="button" onclick="startBookingDraft()" class="detail-cta-btn flex-1 min-h-[48px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold disabled:opacity-45" {% if not quote.is_available %}disabled{% endif %}>
+    Đặt phòng ngay →
+  </button>
+  {% else %}
+  <a id="detailCtaLink" href="/auth?room_id={{ quote.room_id }}&amp;package_code={{ quote.package_code }}&amp;check_in_date={{ check_in_date }}&amp;check_in_time={{ check_in_time }}"
+     class="detail-cta-link flex-1 inline-flex items-center justify-center min-h-[48px] px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold {% if not quote.is_available %}pointer-events-none opacity-45{% endif %}">
+    Đặt phòng ngay →
+  </a>
+  {% endif %}
+</div>
+
+<script>
+  const detailRoomId = {{ quote.room_id | tojson }};
+  const detailDate = {{ check_in_date | tojson }};
+  const packagePrices = {{ quote.all_package_prices | tojson }};
+  let detailOutDate = {{ check_out_date | tojson }};
+  let detailPkg = {{ quote.package_code | tojson }};
+  let detailTime = {{ check_in_time | tojson }};
+  let detailSlotsLoaded = false;
+
+  function addDaysDetailIso(iso, days) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function formatVnd(n) {
+    return `${Number(n || 0).toLocaleString('en-US').replace(/,/g, '.')}đ`;
+  }
+
+  function formatIsoHm(iso) {
+    if (!iso || iso.length < 16) return '--:--';
+    return iso.slice(11, 16);
+  }
+
+  function formatIsoHmDm(iso) {
+    if (!iso || iso.length < 16) return '--:--';
+    return `${iso.slice(11, 16)} (${iso.slice(8, 10)}/${iso.slice(5, 7)})`;
+  }
+
+  function selectGalleryImg(src, btn) {
+    document.getElementById('heroRoomImg').src = src;
+    document.querySelectorAll('.gal-thumb').forEach(el => {
+      el.classList.remove('border-[#0F766E]');
+      el.classList.add('border-[#E2E8F0]');
+    });
+    btn.classList.remove('border-[#E2E8F0]');
+    btn.classList.add('border-[#0F766E]');
+  }
+
+  function setCtaEnabled(enabled) {
+    document.querySelectorAll('.detail-cta-btn').forEach(btn => {
+      btn.disabled = !enabled;
+    });
+    document.querySelectorAll('.detail-cta-link').forEach(link => {
+      if (enabled) {
+        link.href = `/auth?room_id=${encodeURIComponent(detailRoomId)}&package_code=${encodeURIComponent(detailPkg)}&check_in_date=${encodeURIComponent(detailDate)}&check_in_time=${encodeURIComponent(detailTime)}`;
+        link.classList.remove('pointer-events-none', 'opacity-45');
+        link.removeAttribute('aria-disabled');
+      } else {
+        link.href = '#detailScheduleSection';
+        link.classList.add('pointer-events-none', 'opacity-45');
+        link.setAttribute('aria-disabled', 'true');
+      }
+    });
+  }
+
+  function syncDetailUrl() {
+    const q = new URLSearchParams();
+    q.set('package_code', detailPkg);
+    q.set('check_in_date', detailDate);
+    if (detailPkg === 'MULTI_DAY' && detailOutDate) q.set('check_out_date', detailOutDate);
+    if (detailTime) q.set('check_in_time', detailTime);
+    window.history.replaceState(null, '', `/rooms/${encodeURIComponent(detailRoomId)}?${q.toString()}`);
+  }
+
+  function renderDetailSlots(slots) {
+    const grid = document.getElementById('detailSlotsGrid');
+    grid.innerHTML = '';
+    if (!slots || slots.length === 0) {
+      grid.innerHTML = '<div class="col-span-3 text-xs text-[#64748B]">Không còn giờ nhận phòng phù hợp trong ngày này.</div>';
+      return;
+    }
+    for (const s of slots) {
+      const active = detailTime === s.time;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.time = s.time;
+      btn.className = 'detail-slot-btn min-h-[44px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 leading-tight transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F8FAFC] border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]'
+      );
+      btn.innerHTML = `<span class="font-mono text-xs font-bold whitespace-nowrap">${s.time}</span><span class="text-[10px] whitespace-nowrap ${active ? 'text-[#CCFBF1]' : 'text-[#64748B]'}">${s.available_count}/${s.total_rooms} trống</span>`;
+      btn.onclick = () => selectDetailTime(s.time);
+      grid.appendChild(btn);
+    }
+    detailSlotsLoaded = true;
+  }
+
+  async function toggleDetailSlots() {
+    const keepScrollY = window.scrollY;
+    const wrap = document.getElementById('detailSlotsWrap');
+    if (!wrap.classList.contains('hidden')) {
+      wrap.classList.add('hidden');
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+      return;
+    }
+    if (!detailSlotsLoaded) {
+      const resp = await fetch(`/api/v1/public/rooms/checkin-slots?check_in_date=${encodeURIComponent(detailDate)}&package_code=${encodeURIComponent(detailPkg)}`);
+      if (resp.ok) {
+        const data = await resp.json();
+        renderDetailSlots(data.slots || []);
+      }
+    }
+    wrap.classList.remove('hidden');
+    window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+  }
+
+  function applyQuoteToDetail(quote) {
+    document.getElementById('detailTimelineIn').textContent = formatIsoHmDm(quote.check_in_at);
+    document.getElementById('detailTimelineOut').textContent = formatIsoHmDm(quote.check_out_at);
+    document.getElementById('detailTotalVnd').textContent = formatVnd(quote.total_vnd);
+    document.getElementById('detailDepositVnd').textContent = formatVnd(quote.deposit_50_vnd);
+    document.querySelectorAll('.detail-sticky-deposit').forEach(el => {
+      el.textContent = formatVnd(quote.deposit_50_vnd);
+    });
+    document.getElementById('detailRemainingVnd').textContent = formatVnd(quote.remaining_50_vnd);
+    document.getElementById('detailCodeDeliverAt').textContent = formatIsoHm(quote.code_deliver_at);
+    document.getElementById('detailCodeCheckinAt').textContent = formatIsoHm(quote.check_in_at);
+
+    const badge = document.getElementById('heroAvailBadge');
+    badge.textContent = quote.availability_label_vi;
+    badge.className = 'absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ' + (
+      quote.is_available ? 'bg-[#ECFDF5] text-[#0F766E]' : 'bg-[#FEF3C7] text-[#92400E]'
+    );
+
+    const conflictBox = document.getElementById('detailConflictAlert');
+    if (quote.is_available) {
+      conflictBox.classList.add('hidden');
+    } else {
+      conflictBox.textContent = quote.conflict_reason || 'Phòng đang bận trong khung giờ này.';
+      conflictBox.classList.remove('hidden');
+    }
+
+    setCtaEnabled(Boolean(quote.is_available && detailTime));
+  }
+
+  async function onDetailCheckoutDateChange(newOutIso) {
+    const minOut = addDaysDetailIso(detailDate, 1);
+    detailOutDate = (!newOutIso || newOutIso <= detailDate) ? minOut : newOutIso;
+    const inp = document.getElementById('detailCheckoutInput');
+    if (inp) {
+      inp.min = minOut;
+      inp.value = detailOutDate;
+    }
+    detailTime = '14:00';
+    const quoteResp = await fetch(`/api/v1/public/rooms/${encodeURIComponent(detailRoomId)}?package_code=MULTI_DAY&check_in_date=${encodeURIComponent(detailDate)}&check_in_time=14:00&check_out_date=${encodeURIComponent(detailOutDate)}`);
+    if (quoteResp.ok) {
+      const quote = await quoteResp.json();
+      applyQuoteToDetail(quote);
+    }
+    syncDetailUrl();
+  }
+
+  async function selectDetailPackage(pkg) {
+    const keepScrollY = window.scrollY;
+    detailPkg = pkg;
+    document.querySelectorAll('.pkg-detail-btn').forEach(b => {
+      const active = b.dataset.pkg === pkg;
+      const spanClass = b.classList.contains('col-span-2') ? 'col-span-2 ' : '';
+      b.className = spanClass + 'pkg-detail-btn min-h-[44px] px-3 py-2 rounded-full border text-xs font-bold flex items-center justify-center gap-1 transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0] hover:border-[#0F766E]'
+      );
+    });
+
+    const notice = document.getElementById('detailSlotNotice');
+    notice.classList.add('hidden');
+    notice.textContent = '';
+
+    const checkoutWrap = document.getElementById('detailCheckoutDateWrap');
+    const timeWrap = document.getElementById('detailCheckinTimeWrap');
+    if (pkg === 'MULTI_DAY') {
+      checkoutWrap.classList.remove('hidden');
+      timeWrap.classList.add('hidden');
+      await onDetailCheckoutDateChange(detailOutDate);
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+      return;
+    }
+    checkoutWrap.classList.add('hidden');
+    timeWrap.classList.remove('hidden');
+
+    const slotsResp = await fetch(`/api/v1/public/rooms/checkin-slots?check_in_date=${encodeURIComponent(detailDate)}&package_code=${encodeURIComponent(pkg)}`);
+    const slotsData = slotsResp.ok ? await slotsResp.json() : { slots: [] };
+    const slots = slotsData.slots || [];
+
+    const isTimeValid = Boolean(detailTime && slots.some(s => s.time === detailTime));
+    if (isTimeValid) {
+      renderDetailSlots(slots);
+      const quoteResp = await fetch(`/api/v1/public/rooms/${encodeURIComponent(detailRoomId)}?package_code=${encodeURIComponent(pkg)}&check_in_date=${encodeURIComponent(detailDate)}&check_in_time=${encodeURIComponent(detailTime)}`);
+      if (quoteResp.ok) {
+        const quote = await quoteResp.json();
+        applyQuoteToDetail(quote);
+      }
+    } else {
+      detailTime = '';
+      renderDetailSlots(slots);
+      document.getElementById('detailSlotsWrap').classList.remove('hidden');
+      const cb = document.getElementById('detailCheckinBadge');
+      cb.textContent = 'Chưa chọn';
+      cb.className = 'px-2.5 py-0.5 rounded-lg font-mono font-bold bg-[#F1F5F9] text-[#94A3B8]';
+
+      notice.textContent = 'Giờ nhận phòng hiện tại không còn hợp lệ với gói mới. Vui lòng chọn lại giờ nhận phòng bên dưới.';
+      notice.classList.remove('hidden');
+
+      const total = Number(packagePrices[pkg] || 0);
+      const dep = Math.floor(total / 2);
+      const rem = total - dep;
+      document.getElementById('detailTimelineIn').textContent = 'Chưa chọn giờ';
+      document.getElementById('detailTimelineOut').textContent = '--:--';
+      document.getElementById('detailTotalVnd').textContent = formatVnd(total);
+      document.getElementById('detailDepositVnd').textContent = formatVnd(dep);
+      document.querySelectorAll('.detail-sticky-deposit').forEach(el => {
+        el.textContent = formatVnd(dep);
+      });
+      document.getElementById('detailRemainingVnd').textContent = formatVnd(rem);
+      document.getElementById('detailCodeDeliverAt').textContent = '--:--';
+      document.getElementById('detailCodeCheckinAt').textContent = '--:--';
+
+      const badge = document.getElementById('heroAvailBadge');
+      badge.textContent = 'Chờ chọn giờ nhận';
+      badge.className = 'absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm bg-[#F1F5F9] text-[#475569]';
+      document.getElementById('detailConflictAlert').classList.add('hidden');
+      setCtaEnabled(false);
+    }
+
+    syncDetailUrl();
+    window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+  }
+
+  async function selectDetailTime(hm) {
+    const keepScrollY = window.scrollY;
+    detailTime = hm;
+    const cb = document.getElementById('detailCheckinBadge');
+    cb.textContent = hm;
+    cb.className = 'px-2.5 py-0.5 rounded-lg font-mono font-bold bg-[#ECFDF5] text-[#0F766E]';
+
+    const notice = document.getElementById('detailSlotNotice');
+    notice.classList.add('hidden');
+    notice.textContent = '';
+
+    document.querySelectorAll('.detail-slot-btn').forEach(b => {
+      const active = b.dataset.time === hm;
+      b.className = 'detail-slot-btn min-h-[44px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 leading-tight transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F8FAFC] border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]'
+      );
+      const sub = b.querySelectorAll('span')[1];
+      if (sub) sub.className = 'text-[10px] whitespace-nowrap ' + (active ? 'text-[#CCFBF1]' : 'text-[#64748B]');
+    });
+
+    const quoteResp = await fetch(`/api/v1/public/rooms/${encodeURIComponent(detailRoomId)}?package_code=${encodeURIComponent(detailPkg)}&check_in_date=${encodeURIComponent(detailDate)}&check_in_time=${encodeURIComponent(hm)}`);
+    if (quoteResp.ok) {
+      const quote = await quoteResp.json();
+      applyQuoteToDetail(quote);
+    }
+
+    syncDetailUrl();
+    window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+  }
+
+  async function startBookingDraft() {
+    const errBox = document.getElementById('detailErr');
+    errBox.classList.add('hidden');
+    if (!detailTime) {
+      errBox.textContent = 'Vui lòng chọn giờ nhận phòng trước khi tiếp tục.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    if (!document.getElementById('rulesChk').checked) {
+      errBox.textContent = 'Vui lòng đánh dấu xác nhận đã đọc nội quy trước khi tiếp tục.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    const resp = await fetch('/api/v1/bookings/drafts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        room_id: detailRoomId,
+        package_code: detailPkg,
+        check_in_date: detailDate,
+        check_in_time: detailTime,
+        check_out_date: detailPkg === 'MULTI_DAY' ? detailOutDate : null,
+        guest_full_name: '{{ current_user.full_name if current_user else "" }}',
+        guest_phone: '{{ current_user.phone if current_user else "" }}',
+        rules_accepted: true
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      errBox.textContent = (data.detail && data.detail.message_vi) || 'Không thể khởi tạo lượt đặt phòng.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    window.location.href = `/bookings/${data.booking_code}/verify-and-deposit`;
+  }
+</script>
+{% endblock %}
+
+{% block bottom_nav %}{% endblock %}

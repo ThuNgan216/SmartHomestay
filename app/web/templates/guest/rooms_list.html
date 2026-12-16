@@ -1,0 +1,667 @@
+{% extends "base.html" %}
+{% block title %}Tìm &amp; Chọn phòng — Smart Homestay{% endblock %}
+
+{% block content %}
+<!-- Hero Banner (Figma G01 Mobile + Desktop) -->
+<section class="rounded-2xl bg-[#0F172A] overflow-hidden flex items-center justify-between shadow-sm md:h-[188px]">
+  <div class="px-4 md:px-9 py-3 md:py-6 space-y-0.5 md:space-y-1.5 min-w-0">
+    <h1 class="text-[22px] md:text-[38px] leading-tight font-extrabold text-[#2DD4BF]">Tìm phòng</h1>
+    <p class="text-xs md:text-sm font-medium text-[#99F6E4]">Đặt theo giờ, qua đêm hoặc nhiều ngày</p>
+  </div>
+  <img src="/static/images/room-studio-main.jpg" alt="Smart Homestay" class="w-36 h-[76px] md:w-[48%] md:h-full object-cover shrink-0" />
+</section>
+
+<!-- Bộ lọc theo đúng thứ tự: 1. Ngày nhận phòng -> 2. Gói lưu trú -> 3. Giờ nhận phòng -->
+<section id="scheduleFilterSection" class="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 md:p-4 space-y-3 shadow-sm">
+  <div class="flex items-center gap-2 text-sm font-extrabold text-[#0F172A]">
+    <svg class="w-4 h-4 text-[#0F766E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    <span>Lọc theo lịch lưu trú</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+  <!-- 1. Ngày nhận phòng -->
+  <div class="md:col-span-4 space-y-2">
+    <div>
+      <span class="block text-[11px] font-semibold text-[#475569] mb-1">1. Ngày nhận phòng</span>
+      <button id="btnOpenCalendar" type="button" onclick="toggleCalendar()"
+              class="w-full h-[44px] px-3 rounded-xl border {% if check_in_date %}border-[#0F766E] bg-[#ECFDF5] text-[#0F766E]{% else %}border-[#DCE3EC] bg-[#F8FAFC] text-[#475569]{% endif %} text-xs font-mono font-bold flex items-center justify-between gap-2">
+        <span id="selectedDateLabel">{{ check_in_date_vi if check_in_date_vi else 'Chọn ngày (dd/mm/yyyy)' }}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+    </div>
+
+    <!-- Lịch tháng (mở khi bấm 1. Ngày nhận phòng) -->
+    <div id="monthCalendarPanel" class="hidden rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="shiftMonth(-1)" aria-label="Tháng trước"
+                class="w-9 h-9 rounded-lg bg-white border border-[#DCE3EC] text-sm font-bold text-[#0F172A] flex items-center justify-center">‹</button>
+        <div id="calMonthTitle" class="text-xs font-extrabold text-[#0F172A]">Tháng -- / ----</div>
+        <button type="button" onclick="shiftMonth(1)" aria-label="Tháng sau"
+                class="w-9 h-9 rounded-lg bg-white border border-[#DCE3EC] text-sm font-bold text-[#0F172A] flex items-center justify-center">›</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#64748B]">
+        <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+      </div>
+      <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+      <div class="flex items-center justify-between text-[10px] pt-1 border-t border-[#E2E8F0]">
+        <span class="font-semibold text-[#0F766E]">□ Hôm nay</span>
+        <span class="font-semibold text-[#0F172A]">■ Ngày đã chọn</span>
+        <span class="text-[#94A3B8]">Ngày mờ: Quá khứ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Gói lưu trú -->
+  <div class="md:col-span-4">
+    <span class="block text-[11px] font-semibold text-[#475569] mb-1">2. Gói lưu trú</span>
+    <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+      {% for code, label in [('HOURLY_3H','3 giờ'),('HOURLY_6H','6 giờ'),('HOURLY_12H','12 giờ'),('OVERNIGHT','Qua đêm'),('MULTI_DAY','Nhiều ngày')] %}
+      <button type="button" data-pkg="{{ code }}" onclick="selectPackage('{{ code }}')"
+              class="pkg-btn min-h-[44px] flex items-center justify-center px-1 rounded-xl border text-xs font-bold transition {% if package_code == code %}bg-[#0F766E] text-white border-[#0F766E]{% else %}border-[#DCE3EC] bg-[#F8FAFC] text-[#0F172A]{% endif %}">
+        {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 3. Giờ nhận phòng / Ngày trả phòng (khi chọn Nhiều ngày) -->
+  <div class="md:col-span-4 space-y-1.5">
+    <div class="flex items-center justify-between">
+      <span id="step3Title" class="text-[11px] font-semibold text-[#475569]">
+        {{ '3. Ngày trả phòng' if package_code == 'MULTI_DAY' else '3. Giờ nhận phòng' }}
+      </span>
+      <span id="selectedTimeBadge"
+            class="px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold {% if package_code == 'MULTI_DAY' and check_out_date_vi %}bg-[#ECFDF5] text-[#0F766E]{% elif check_in_time %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#F1F5F9] text-[#94A3B8]{% endif %}">
+        {% if package_code == 'MULTI_DAY' and check_out_date_vi %}{{ check_out_date_vi }} ({{ nights_count }} đêm){% elif check_in_time %}{{ check_in_time }}{% else %}Chưa chọn{% endif %}
+      </span>
+    </div>
+
+    <div id="slotNotice" role="alert" class="hidden rounded-xl bg-[#FEF3C7] border border-[#F59E0B] px-3 py-2 text-xs font-semibold text-[#92400E]"></div>
+
+    <div id="checkinSlotsPlaceholder" class="{% if check_in_date and package_code %}hidden{% endif %} rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2.5 text-xs text-[#64748B]">
+      Chọn ngày và gói lưu trú trước để xem lịch khả dụng.
+    </div>
+
+    <!-- Bộ chọn ngày trả phòng cho gói Nhiều ngày -->
+    <div id="multiDayCheckoutWrap" class="{% if not (check_in_date and package_code == 'MULTI_DAY') %}hidden{% endif %} space-y-1.5">
+      <div class="flex items-center gap-2">
+        <input id="checkoutDateInput" type="date" value="{{ check_out_date }}" onchange="onCheckoutDateChange(this.value)"
+               class="flex-1 h-[44px] px-3 rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] text-xs font-mono font-bold focus:outline-none" />
+      </div>
+      <p id="multiDayInfoLabel" class="text-[11px] text-[#475569]">
+        Nhận phòng <strong class="font-mono">14:00</strong> · Trả phòng <strong class="font-mono">12:00</strong> ngày trả phòng (<span id="multiDayNightsText">{{ nights_count }}</span> đêm).
+      </p>
+    </div>
+
+    <div id="checkinSlotsWrap" class="{% if not (check_in_date and package_code and package_code != 'MULTI_DAY') %}hidden{% endif %} space-y-1.5">
+      <span id="slotsLoadingLabel" class="hidden block text-[11px] font-semibold text-[#0F766E]">Đang tải khung giờ...</span>
+      <div id="checkinSlotsGrid" class="grid grid-cols-3 gap-2">
+        {% for slot in checkin_slots %}
+        <button type="button" data-time="{{ slot.time }}" onclick="selectTime('{{ slot.time }}')"
+                class="slot-btn min-h-[44px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 leading-tight transition {% if check_in_time == slot.time %}bg-[#0F766E] text-white border-[#0F766E]{% else %}bg-[#F8FAFC] border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]{% endif %}">
+          <span class="font-mono text-xs font-bold whitespace-nowrap">{{ slot.time }}</span>
+          <span class="text-[10px] whitespace-nowrap {% if check_in_time == slot.time %}text-[#CCFBF1]{% else %}text-[#64748B]{% endif %}">{{ slot.available_count }}/{{ slot.total_rooms }} trống</span>
+        </button>
+        {% endfor %}
+      </div>
+      <p id="daytimeHint" class="hidden text-[11px] text-[#64748B]">Các khung giờ ban ngày hôm nay đã qua — chọn ngày mai trở đi để đặt ban ngày (từ 06:00).</p>
+    </div>
+  </div>
+  </div>
+
+  <!-- Thanh Timeline nhận/trả -->
+  <div id="timelineBar" class="{% if not (has_full_selection and rooms) %}hidden{% endif %} rounded-xl bg-[#0F172A] px-3 py-2 flex items-center justify-between text-xs text-white">
+    <span id="timelineIn" class="font-mono font-bold text-[#5EEAD4]">
+      {% if has_full_selection and rooms %}Nhận {{ rooms[0].check_in_at.strftime('%H:%M') }}{% endif %}
+    </span>
+    <span class="text-[#94A3B8]">→</span>
+    <span id="timelineOut" class="font-mono font-bold">
+      {% if has_full_selection and rooms %}Trả {{ rooms[0].check_out_at.strftime('%H:%M (%d/%m)') }}{% endif %}
+    </span>
+  </div>
+</section>
+
+<!-- Lời nhắc khi khách chưa chọn đủ lịch -->
+<div id="unselectedPrompt" role="status" class="{% if has_full_selection %}hidden{% endif %} rounded-2xl p-3.5 bg-[#FEF3C7] border border-[#F59E0B] text-xs text-[#92400E] space-y-1">
+  <div class="font-extrabold text-sm">Vui lòng chọn lịch để xem phòng trống</div>
+  <p>Chọn ngày nhận phòng → chọn gói lưu trú → chọn giờ nhận phòng để xem trạng thái phòng và giá chi tiết.</p>
+</div>
+
+<!-- Tiêu đề danh sách phòng (Figma G01) -->
+<div class="pt-0.5">
+  <h2 class="text-base font-extrabold text-[#0F172A]">Danh sách phòng</h2>
+  <p class="text-[11px] text-[#64748B]">Giờ có thể đặt sớm nhất • Giờ Việt Nam</p>
+</div>
+
+<!-- Danh sách phòng (cập nhật trực tiếp không tải lại trang) -->
+<div id="roomsListContainer" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 pb-2">
+  {% set room_photos = {'P101': '/static/images/room-studio-main.jpg', 'P102': '/static/images/room-studio-balcony.jpg', 'P201': '/static/images/room-studio-kitchen.png'} %}
+  {% if not has_full_selection %}
+    {% for r in preview_rooms %}
+    <article class="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 space-y-2.5 shadow-sm flex flex-col justify-between">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#334155]">{{ r.room_code }}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] text-[#64748B]">Chưa chọn lịch</span>
+        </div>
+        <div class="flex md:flex-col items-center md:items-stretch gap-3">
+          <img src="{{ room_photos.get(r.room_code, '/static/images/room-studio-main.jpg') }}" alt="{{ r.room_name }}"
+               class="w-[74px] h-[60px] md:w-full md:h-40 rounded-xl object-cover border border-[#E2E8F0] shrink-0 bg-[#F1F5F9]" />
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-extrabold text-[#0F172A] leading-snug">{{ r.room_name }}</h3>
+            <p class="text-[11px] text-[#475569] mt-0.5 line-clamp-2">Tối đa {{ r.max_guests }} khách • {{ r.description }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
+        <span class="text-xs font-semibold text-[#64748B]">Chọn lịch để xem giá</span>
+        <button type="button" disabled aria-disabled="true"
+                class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-[#F1F5F9] text-[#94A3B8] text-xs font-bold cursor-not-allowed shrink-0">
+          Chờ chọn lịch
+        </button>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    {% for r in rooms %}
+    <article class="bg-white rounded-2xl border {% if r.is_available %}border-[#CBD5E1]{% else %}border-[#E2E8F0]{% endif %} p-3.5 space-y-2.5 shadow-sm flex flex-col justify-between">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#334155]">{{ r.room_code }}</span>
+          {% if r.is_available %}
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">{{ r.availability_label_vi }}</span>
+          {% else %}
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#B91C1C]">Không khả dụng • {{ r.availability_label_vi }}</span>
+          {% endif %}
+        </div>
+        <div class="flex md:flex-col items-center md:items-stretch gap-3">
+          <img src="{{ room_photos.get(r.room_code, '/static/images/room-studio-main.jpg') }}" alt="{{ r.room_name }}"
+               class="w-[74px] h-[60px] md:w-full md:h-40 rounded-xl object-cover border border-[#E2E8F0] shrink-0 bg-[#F1F5F9]" />
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm font-extrabold text-[#0F172A] leading-snug">{{ r.room_name }}</h3>
+            <p class="text-[11px] text-[#475569] mt-0.5 line-clamp-2">Tối đa {{ r.max_guests }} khách • {{ r.description }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-[#F1F5F9] gap-2">
+        <div>
+          <div class="font-mono text-sm font-extrabold text-[#0F172A]">{{ r.total_vnd | vnd }}</div>
+          <div class="text-[11px] font-semibold text-[#0F766E]">Cọc 50% <span class="font-mono">{{ r.deposit_50_vnd | vnd }}</span></div>
+        </div>
+        {% if r.is_available %}
+        <a href="/rooms/{{ r.room_id }}?package_code={{ r.package_code }}&amp;check_in_date={{ check_in_date }}&amp;check_in_time={{ check_in_time }}"
+           class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-[#ECFDF5] text-[#0F766E] border border-[#0F766E]/20 hover:bg-[#D1FAE5] text-xs font-bold shrink-0">
+          Chọn {{ r.room_code }} →
+        </a>
+        {% elif r.earliest_available_at %}
+        <button type="button" onclick="promptSwitchToEarliest('{{ r.room_code }}', '{{ r.earliest_available_at.strftime('%H:%M') }}')"
+                class="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] text-xs font-bold shrink-0">
+          Đổi sang {{ r.earliest_available_at.strftime('%H:%M') }} →
+        </button>
+        {% else %}
+        <button type="button" disabled aria-disabled="true"
+                class="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-[#F1F5F9] text-[#94A3B8] text-xs font-bold cursor-not-allowed shrink-0">
+          Không khả dụng
+        </button>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<!-- Modal xác nhận chủ động khi đổi sang giờ trống tiếp theo -->
+<div id="confirmSwitchModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+  <div class="w-full max-w-[340px] rounded-2xl bg-white p-4 space-y-3 shadow-xl">
+    <h3 class="text-sm font-extrabold text-[#0F172A]">Xác nhận đổi giờ nhận phòng?</h3>
+    <p id="confirmSwitchText" class="text-xs text-[#475569] leading-relaxed"></p>
+    <div class="grid grid-cols-2 gap-2 pt-1">
+      <button type="button" onclick="closeSwitchModal()" class="min-h-[44px] rounded-xl bg-[#F1F5F9] text-xs font-bold text-[#0F172A]">
+        Giữ giờ cũ
+      </button>
+      <button id="btnConfirmSwitch" type="button" class="min-h-[44px] rounded-xl bg-[#0F766E] text-xs font-bold text-white">
+        Xác nhận đổi
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TODAY_ISO = '{{ today_iso }}';
+  const PREVIEW_ROOMS = {{ preview_rooms | tojson }};
+  let cachedPreviewRooms = PREVIEW_ROOMS.length ? PREVIEW_ROOMS : [
+    {% for r in rooms %}
+    { room_id: '{{ r.room_id }}', room_code: '{{ r.room_code }}', room_name: '{{ r.room_name }}', description: '{{ r.description }}', max_guests: {{ r.max_guests }} }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  let selDate = '{{ check_in_date }}';
+  let selOutDate = '{{ check_out_date }}';
+  let selPkg = '{{ package_code }}';
+  let selTime = '{{ check_in_time }}';
+  let pendingSwitchTime = '';
+
+  function addDaysIso(iso, days) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function diffDaysIso(startIso, endIso) {
+    if (!startIso || !endIso) return 1;
+    const [y1, m1, d1] = startIso.split('-').map(Number);
+    const [y2, m2, d2] = endIso.split('-').map(Number);
+    const t1 = Date.UTC(y1, m1 - 1, d1);
+    const t2 = Date.UTC(y2, m2 - 1, d2);
+    return Math.max(1, Math.round((t2 - t1) / 86400000));
+  }
+
+  const initAnchor = (selDate || TODAY_ISO).split('-');
+  let calYear = parseInt(initAnchor[0], 10);
+  let calMonth = parseInt(initAnchor[1], 10) - 1;
+
+  function formatDateVi(iso) {
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function formatVnd(amount) {
+    return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+  }
+
+  function formatIsoHm(iso) {
+    return iso.slice(11, 16);
+  }
+
+  function formatIsoHmDm(iso) {
+    const ymd = iso.slice(0, 10).split('-');
+    return `${iso.slice(11, 16)} (${ymd[2]}/${ymd[1]})`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function syncUrlWithoutReload() {
+    const params = new URLSearchParams();
+    if (selDate) params.set('check_in_date', selDate);
+    if (selPkg) params.set('package_code', selPkg);
+    if (selPkg === 'MULTI_DAY' && selOutDate) params.set('check_out_date', selOutDate);
+    if (selTime) params.set('check_in_time', selTime);
+    const q = params.toString();
+    window.history.replaceState(null, '', q ? `/?${q}` : '/');
+  }
+
+  function showSlotNotice(msg) {
+    const box = document.getElementById('slotNotice');
+    if (!msg) {
+      box.classList.add('hidden');
+      box.textContent = '';
+    } else {
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+  }
+
+  function setSelectedTimeBadge(hm) {
+    selTime = hm || '';
+    const tb = document.getElementById('selectedTimeBadge');
+    if (selPkg === 'MULTI_DAY' && selOutDate) {
+      const nights = diffDaysIso(selDate, selOutDate);
+      tb.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#ECFDF5] text-[#0F766E]';
+      tb.textContent = `${formatDateVi(selOutDate)} (${nights} đêm)`;
+      return;
+    }
+    if (selTime) {
+      tb.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#ECFDF5] text-[#0F766E]';
+      tb.textContent = selTime;
+    } else {
+      tb.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#F1F5F9] text-[#94A3B8]';
+      tb.textContent = 'Chưa chọn';
+    }
+  }
+
+  function getRoomPhoto(code) {
+    const map = {
+      P101: '/static/images/room-studio-main.jpg',
+      P102: '/static/images/room-studio-balcony.jpg',
+      P201: '/static/images/room-studio-kitchen.png'
+    };
+    return map[code] || '/static/images/room-studio-main.jpg';
+  }
+
+  function renderPreviewState() {
+    document.getElementById('timelineBar').classList.add('hidden');
+    document.getElementById('unselectedPrompt').classList.remove('hidden');
+    const container = document.getElementById('roomsListContainer');
+    container.innerHTML = cachedPreviewRooms.map(r => `
+      <article class="bg-white rounded-2xl border border-[#E2E8F0] p-3.5 space-y-2.5 shadow-sm flex flex-col justify-between">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#334155]">${escapeHtml(r.room_code)}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] text-[#64748B]">Chưa chọn lịch</span>
+          </div>
+          <div class="flex md:flex-col items-center md:items-stretch gap-3">
+            <img src="${getRoomPhoto(r.room_code)}" alt="${escapeHtml(r.room_name)}"
+                 class="w-[74px] h-[60px] md:w-full md:h-40 rounded-xl object-cover border border-[#E2E8F0] shrink-0 bg-[#F1F5F9]" />
+            <div class="min-w-0 flex-1">
+              <h3 class="text-sm font-extrabold text-[#0F172A] leading-snug">${escapeHtml(r.room_name)}</h3>
+              <p class="text-[11px] text-[#475569] mt-0.5 line-clamp-2">Tối đa ${r.max_guests} khách • ${escapeHtml(r.description)}</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
+          <span class="text-xs font-semibold text-[#64748B]">Chọn lịch để xem giá</span>
+          <button type="button" disabled aria-disabled="true"
+                  class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-[#F1F5F9] text-[#94A3B8] text-xs font-bold cursor-not-allowed shrink-0">
+            Chờ chọn lịch
+          </button>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  function renderRoomsAvailability(rooms) {
+    if (!rooms || rooms.length === 0) {
+      renderPreviewState();
+      return;
+    }
+    const first = rooms[0];
+    document.getElementById('timelineIn').textContent = `Nhận ${formatIsoHm(first.check_in_at)}`;
+    document.getElementById('timelineOut').textContent = `Trả ${formatIsoHmDm(first.check_out_at)}`;
+    document.getElementById('timelineBar').classList.remove('hidden');
+    document.getElementById('unselectedPrompt').classList.add('hidden');
+
+    const container = document.getElementById('roomsListContainer');
+    container.innerHTML = rooms.map(r => {
+      const badgeHtml = r.is_available
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">${escapeHtml(r.availability_label_vi)}</span>`
+        : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#B91C1C]">Không khả dụng • ${escapeHtml(r.availability_label_vi)}</span>`;
+
+      let actionHtml = '';
+      if (r.is_available) {
+        let href = `/rooms/${encodeURIComponent(r.room_id)}?package_code=${encodeURIComponent(r.package_code)}&check_in_date=${encodeURIComponent(selDate)}&check_in_time=${encodeURIComponent(selTime)}`;
+        if (r.package_code === 'MULTI_DAY' && selOutDate) {
+          href += `&check_out_date=${encodeURIComponent(selOutDate)}`;
+        }
+        actionHtml = `<a href="${href}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-[#ECFDF5] text-[#0F766E] border border-[#0F766E]/20 hover:bg-[#D1FAE5] text-xs font-bold shrink-0">Chọn ${escapeHtml(r.room_code)} →</a>`;
+      } else if (r.earliest_available_at) {
+        const nextHm = formatIsoHm(r.earliest_available_at);
+        actionHtml = `<button type="button" onclick="promptSwitchToEarliest('${escapeHtml(r.room_code)}', '${nextHm}')" class="inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl border border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] text-xs font-bold shrink-0">Đổi sang ${nextHm} →</button>`;
+      } else {
+        actionHtml = `<button type="button" disabled aria-disabled="true" class="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-xl bg-[#F1F5F9] text-[#94A3B8] text-xs font-bold cursor-not-allowed shrink-0">Không khả dụng</button>`;
+      }
+
+      return `
+        <article class="bg-white rounded-2xl border ${r.is_available ? 'border-[#CBD5E1]' : 'border-[#E2E8F0]'} p-3.5 space-y-2.5 shadow-sm flex flex-col justify-between">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#334155]">${escapeHtml(r.room_code)}</span>
+              ${badgeHtml}
+            </div>
+            <div class="flex md:flex-col items-center md:items-stretch gap-3">
+              <img src="${getRoomPhoto(r.room_code)}" alt="${escapeHtml(r.room_name)}"
+                   class="w-[74px] h-[60px] md:w-full md:h-40 rounded-xl object-cover border border-[#E2E8F0] shrink-0 bg-[#F1F5F9]" />
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-extrabold text-[#0F172A] leading-snug">${escapeHtml(r.room_name)}</h3>
+                <p class="text-[11px] text-[#475569] mt-0.5 line-clamp-2">Tối đa ${r.max_guests} khách • ${escapeHtml(r.description)}</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-[#F1F5F9] gap-2">
+            <div>
+              <div class="font-mono text-sm font-extrabold text-[#0F172A]">${formatVnd(r.total_vnd)}</div>
+              <div class="text-[11px] font-semibold text-[#0F766E]">Cọc 50% <span class="font-mono">${formatVnd(r.deposit_50_vnd)}</span></div>
+            </div>
+            ${actionHtml}
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function highlightSelectedSlot(hm) {
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+      const active = btn.dataset.time === hm;
+      btn.className = 'slot-btn min-h-[44px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 leading-tight transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-[#F8FAFC] border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]'
+      );
+      const sub = btn.querySelector('span:last-child');
+      if (sub) {
+        sub.className = 'text-[10px] whitespace-nowrap ' + (active ? 'text-[#CCFBF1]' : 'text-[#64748B]');
+      }
+    });
+  }
+
+  function toggleCalendar() {
+    const panel = document.getElementById('monthCalendarPanel');
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) renderCalendar();
+  }
+
+  function shiftMonth(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+    if (calMonth > 11) { calMonth = 0; calYear += 1; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    document.getElementById('calMonthTitle').textContent = `Tháng ${String(calMonth + 1).padStart(2, '0')} / ${calYear}`;
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(calYear, calMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+    for (let i = 0; i < startOffset; i++) {
+      grid.appendChild(document.createElement('div'));
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isPast = iso < TODAY_ISO;
+      const isSelected = iso === selDate;
+      const isToday = iso === TODAY_ISO;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = String(d);
+      btn.disabled = isPast;
+      btn.dataset.dateIso = iso;
+      btn.className = 'h-9 rounded-lg text-xs font-mono font-bold flex items-center justify-center transition ' + (
+        isSelected
+          ? 'bg-[#0F766E] text-white'
+          : isPast
+            ? 'text-[#CBD5E1] cursor-not-allowed bg-transparent'
+            : isToday
+              ? 'bg-[#ECFDF5] text-[#0F766E] border-2 border-[#0F766E]'
+              : 'bg-white text-[#0F172A] border border-[#E2E8F0] hover:border-[#0F766E]'
+      );
+      if (!isPast) {
+        btn.onclick = () => selectDate(iso);
+      }
+      grid.appendChild(btn);
+    }
+  }
+
+  async function selectDate(iso) {
+    const keepScrollY = window.scrollY;
+    selDate = iso;
+    document.getElementById('selectedDateLabel').textContent = formatDateVi(iso);
+    const btn = document.getElementById('btnOpenCalendar');
+    btn.className = 'w-full h-[44px] px-3 rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] text-xs font-mono font-bold flex items-center justify-between gap-2';
+    document.getElementById('monthCalendarPanel').classList.add('hidden');
+    if (selPkg) {
+      await refreshScheduleInPlace(keepScrollY);
+    } else {
+      syncUrlWithoutReload();
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+    }
+  }
+
+  async function selectPackage(pkg) {
+    const keepScrollY = window.scrollY;
+    selPkg = pkg;
+    document.querySelectorAll('.pkg-btn').forEach(b => {
+      const active = b.dataset.pkg === pkg;
+      b.className = 'pkg-btn min-h-[44px] flex items-center justify-center px-1 rounded-xl border text-xs font-bold transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'border-[#DCE3EC] bg-[#F8FAFC] text-[#0F172A]'
+      );
+    });
+    if (selDate) {
+      await refreshScheduleInPlace(keepScrollY);
+    } else {
+      syncUrlWithoutReload();
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+    }
+  }
+
+  async function onCheckoutDateChange(newOutIso) {
+    if (!selDate) return;
+    const minOut = addDaysIso(selDate, 1);
+    selOutDate = (!newOutIso || newOutIso <= selDate) ? minOut : newOutIso;
+    const inp = document.getElementById('checkoutDateInput');
+    if (inp) {
+      inp.min = minOut;
+      inp.value = selOutDate;
+    }
+    const nights = diffDaysIso(selDate, selOutDate);
+    document.getElementById('multiDayNightsText').textContent = String(nights);
+    const tb = document.getElementById('selectedTimeBadge');
+    tb.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#ECFDF5] text-[#0F766E]';
+    tb.textContent = `${formatDateVi(selOutDate)} (${nights} đêm)`;
+    await fetchAndRenderAvailability('14:00', window.scrollY);
+  }
+
+  async function refreshScheduleInPlace(keepScrollY) {
+    showSlotNotice('');
+    document.getElementById('checkinSlotsPlaceholder').classList.add('hidden');
+    const step3Title = document.getElementById('step3Title');
+    const multiWrap = document.getElementById('multiDayCheckoutWrap');
+    const wrap = document.getElementById('checkinSlotsWrap');
+    const grid = document.getElementById('checkinSlotsGrid');
+    const lbl = document.getElementById('slotsLoadingLabel');
+    const daytimeHint = document.getElementById('daytimeHint');
+
+    if (selPkg === 'MULTI_DAY') {
+      step3Title.textContent = '3. Ngày trả phòng';
+      wrap.classList.add('hidden');
+      multiWrap.classList.remove('hidden');
+      const minOut = addDaysIso(selDate, 1);
+      if (!selOutDate || selOutDate <= selDate) selOutDate = minOut;
+      const inp = document.getElementById('checkoutDateInput');
+      if (inp) {
+        inp.min = minOut;
+        inp.value = selOutDate;
+      }
+      const nights = diffDaysIso(selDate, selOutDate);
+      document.getElementById('multiDayNightsText').textContent = String(nights);
+      selTime = '14:00';
+      const tb = document.getElementById('selectedTimeBadge');
+      tb.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-[#ECFDF5] text-[#0F766E]';
+      tb.textContent = `${formatDateVi(selOutDate)} (${nights} đêm)`;
+      await fetchAndRenderAvailability('14:00', keepScrollY);
+      return;
+    }
+
+    step3Title.textContent = '3. Giờ nhận phòng';
+    multiWrap.classList.add('hidden');
+    wrap.classList.remove('hidden');
+    lbl.classList.remove('hidden');
+
+    const resp = await fetch(`/api/v1/public/rooms/checkin-slots?check_in_date=${encodeURIComponent(selDate)}&package_code=${encodeURIComponent(selPkg)}`);
+    lbl.classList.add('hidden');
+    if (!resp.ok) {
+      grid.innerHTML = '<div class="col-span-3 text-xs text-[#B91C1C]">Không tải được khung giờ khả dụng.</div>';
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+      return;
+    }
+
+    const data = await resp.json();
+    const slots = data.slots || [];
+    grid.innerHTML = '';
+    if (daytimeHint) {
+      const onlyEveningToday = selDate === TODAY_ISO && slots.length > 0 && slots.every(s => s.time >= '15:00') && selPkg !== 'OVERNIGHT';
+      daytimeHint.classList.toggle('hidden', !onlyEveningToday);
+    }
+
+    if (slots.length === 0) {
+      grid.innerHTML = '<div class="col-span-3 text-xs text-[#64748B]">Không còn giờ nhận phòng phù hợp trong ngày này.</div>';
+      setSelectedTimeBadge('');
+      showSlotNotice('Không còn khung giờ nhận phòng hợp lệ cho lựa chọn mới. Vui lòng chọn ngày hoặc gói khác.');
+      renderPreviewState();
+      syncUrlWithoutReload();
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+      return;
+    }
+
+    for (const s of slots) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.time = s.time;
+      btn.className = 'slot-btn min-h-[44px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 leading-tight bg-[#F8FAFC] border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E] transition';
+      btn.innerHTML = `<span class="font-mono text-xs font-bold whitespace-nowrap">${s.time}</span><span class="text-[10px] text-[#64748B] whitespace-nowrap">${s.available_count}/${s.total_rooms} trống</span>`;
+      btn.onclick = () => selectTime(s.time);
+      grid.appendChild(btn);
+    }
+
+    const isCurrentTimeValid = selTime && slots.some(s => s.time === selTime);
+    if (isCurrentTimeValid) {
+      await fetchAndRenderAvailability(selTime, keepScrollY);
+    } else {
+      const hadTime = Boolean(selTime);
+      setSelectedTimeBadge('');
+      if (hadTime) {
+        showSlotNotice('Giờ nhận phòng vừa chọn không còn hợp lệ với gói mới. Vui lòng chọn lại giờ nhận phòng.');
+      }
+      renderPreviewState();
+      syncUrlWithoutReload();
+      window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+    }
+  }
+
+  async function fetchAndRenderAvailability(hm, keepScrollY) {
+    setSelectedTimeBadge(hm);
+    highlightSelectedSlot(hm);
+    showSlotNotice('');
+    let url = `/api/v1/public/rooms/availability?package_code=${encodeURIComponent(selPkg)}&check_in_date=${encodeURIComponent(selDate)}&check_in_time=${encodeURIComponent(hm)}`;
+    if (selPkg === 'MULTI_DAY' && selOutDate) {
+      url += `&check_out_date=${encodeURIComponent(selOutDate)}`;
+    }
+    const resp = await fetch(url);
+    if (resp.ok) {
+      const data = await resp.json();
+      renderRoomsAvailability(data.rooms || []);
+    }
+    syncUrlWithoutReload();
+    window.scrollTo({ top: keepScrollY, behavior: 'instant' });
+  }
+
+  async function selectTime(hm) {
+    if (!selDate || !selPkg) return;
+    const keepScrollY = window.scrollY;
+    await fetchAndRenderAvailability(hm, keepScrollY);
+  }
+
+  function promptSwitchToEarliest(roomCode, nextTime) {
+    pendingSwitchTime = nextTime;
+    document.getElementById('confirmSwitchText').textContent =
+      `Phòng ${roomCode} không trống trong khung giờ ${selTime}. Bạn có muốn đổi giờ nhận phòng sang ${nextTime} để cập nhật lại timeline, tổng giá, tiền cọc và trạng thái phòng không?`;
+    document.getElementById('btnConfirmSwitch').textContent = `Đổi sang ${nextTime}`;
+    document.getElementById('btnConfirmSwitch').onclick = async () => {
+      closeSwitchModal();
+      await selectTime(pendingSwitchTime);
+    };
+    document.getElementById('confirmSwitchModal').classList.remove('hidden');
+  }
+
+  function closeSwitchModal() {
+    document.getElementById('confirmSwitchModal').classList.add('hidden');
+  }
+</script>
+{% endblock %}

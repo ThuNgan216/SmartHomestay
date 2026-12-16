@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử đặt phòng — Smart Homestay{% endblock %}
+
+{% block header %}
+{% set from_my_bookings = request.query_params.get('from') == 'my-bookings' %}
+<header class="sticky top-0 z-30 bg-white border-b border-[#DCE3EC] safe-top">
+  <div class="w-full md:max-w-[1160px] mx-auto px-3.5 md:px-6 pb-2.5 md:py-2.5 flex items-center gap-2.5">
+    <a href="{{ '/my-bookings' if from_my_bookings else '/account' }}" aria-label="{{ 'Quay lại Phòng của tôi' if from_my_bookings else 'Quay lại Tài khoản' }}" class="w-9 h-9 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-[#0F172A] hover:border-[#0F766E]">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <span class="font-bold text-[15px] text-[#0F172A]">Lịch sử đặt phòng</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-3 md:space-y-5 pb-4">
+  <div class="space-y-0.5">
+    <div class="text-xs font-semibold text-[#0F766E]">Đặt phòng của bạn</div>
+    <h1 class="text-[24px] md:text-[28px] leading-tight font-extrabold text-[#0F172A]">Lịch sử đặt phòng</h1>
+    <p class="text-xs md:text-sm text-[#475569]">Các kỳ lưu trú đã hoàn tất của bạn.</p>
+  </div>
+
+  {% if bookings %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+    {% for b in bookings %}
+    {% set rm = room_map.get(b.room_id) %}
+    <a href="/bookings/{{ b.booking_code }}" class="block rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2.5 shadow-sm hover:border-[#0F766E] transition">
+      <div class="space-y-1">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if b.lifecycle_status in ['CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CHECKED_OUT'] %}bg-[#ECFDF5] text-[#0F766E]{% elif b.lifecycle_status in ['CANCELLED', 'HOLD_EXPIRED', 'NO_SHOW'] %}bg-[#FEF2F2] text-[#B91C1C]{% else %}bg-[#FEF3C7] text-[#92400E]{% endif %}">
+          {% if b.lifecycle_status in ['COMPLETED', 'CHECKED_OUT'] %}Đã hoàn tất
+          {% elif b.lifecycle_status == 'CONFIRMED' %}Sắp nhận phòng
+          {% elif b.lifecycle_status == 'CHECKED_IN' %}Đang lưu trú
+          {% elif b.lifecycle_status == 'PENDING_DEPOSIT' %}Chờ thanh toán cọc
+          {% elif b.lifecycle_status == 'CANCELLED' %}Đã hủy
+          {% elif b.lifecycle_status == 'NO_SHOW' %}Không đến nhận phòng
+          {% else %}{{ b.lifecycle_status }}{% endif %}
+        </span>
+        <div class="text-base font-extrabold text-[#0F172A]">{{ rm.code if rm else '' }} • {{ rm.name if rm else 'Phòng lưu trú' }}</div>
+        <div class="text-xs font-mono text-[#64748B]">{{ b.booking_code }}</div>
+      </div>
+      <div class="pt-2 border-t border-[#F1F5F9] flex items-center gap-3">
+        <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </span>
+        <div>
+          <div class="font-mono text-sm font-extrabold text-[#0F172A]">{{ b.check_in_at.strftime('%d/%m/%Y') }}</div>
+          <div class="text-[11px] text-[#64748B]">Ngày lưu trú • {{ b.quoted_total_vnd | vnd }}</div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+    </div>
+  {% else %}
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-6 text-center space-y-2 shadow-sm">
+      <div class="text-sm font-bold text-[#0F172A]">Chưa có lịch sử đặt phòng</div>
+      <p class="text-xs text-[#64748B]">Các kỳ lưu trú của bạn sẽ hiển thị tại đây.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

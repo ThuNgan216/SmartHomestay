@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-13T02:00:00.000Z" agent="SmartHomestay-Generator" version="24.7.0" type="device">
+  <diagram id="diag_07_sequence_bo_quen_do_ma_tam.drawio" name="07 - Sequence Bo Quen Do va Ma Tam">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1580" pageHeight="1160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" value="SƠ ĐỒ TUẦN TỰ: BÁO BỎ QUÊN ĐỒ, KIỂM TRA PHÂN QUYỀN RBAC, DUYỆT, CẤP, ĐẶT LẠI &amp; THU HỒI MÃ TẠM" style="text;html=1;align=center;verticalAlign=middle;fontSize=15.5;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="1540" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="Khách cũ (Đã đăng nhập
+GUEST sở hữu lượt cũ)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#1D4ED8;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="23" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#1D4ED8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="115" y="105" as="sourcePoint" />
+            <mxPoint x="115" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c5" value="Quản lý / Chủ
+(Đã đăng nhập)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#6D28D9;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="273" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#6D28D9;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="105" as="sourcePoint" />
+            <mxPoint x="365" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c7" value="RbacPermissionGuard
+(Kiểm tra phiên &amp; quyền)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#9D174D;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="533" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#9D174D;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="105" as="sourcePoint" />
+            <mxPoint x="625" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c9" value="LostItem &amp;
+AccessCode Service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="808" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#15803D;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="105" as="sourcePoint" />
+            <mxPoint x="900" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c11" value="PostgreSQL DB
+(Slots &amp; AuditLog)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF9C3;strokeColor=#A16207;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1093" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#A16207;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1185" y="105" as="sourcePoint" />
+            <mxPoint x="1185" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c13" value="Khóa Thông minh
+(Smart Lock)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#3730A3;strokeWidth=1.5;fontStyle=1;fontSize=11;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1363" y="55" width="184" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="" style="endArrow=none;dashed=1;html=1;strokeWidth=1.5;strokeColor=#3730A3;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1455" y="105" as="sourcePoint" />
+            <mxPoint x="1455" y="1125" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c15" value="1. POST /support/lost-items (phiên GUEST, mã lượt cũ, mô tả đồ, giờ hẹn)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="115" y="140" as="sourcePoint" />
+            <mxPoint x="625" y="140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c16" value="2. Xác thực phiên GUEST &amp; đúng chủ lượt đặt cũ -&gt; Lưu SUBMITTED" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="175" as="sourcePoint" />
+            <mxPoint x="1185" y="175" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c17" value="3. Quản lý bấm Duyệt khung giờ [start, end)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="215" as="sourcePoint" />
+            <mxPoint x="625" y="215" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c18" value="alt [Kiểm tra phân quyền RBAC Quản lý (temp_code:approve)]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=24;fillColor=none;strokeColor=#64748B;strokeWidth=1.4;fontStyle=1;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="232" width="1500" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="3a. [Không có quyền temp_code:approve] Trả lỗi 403 FORBIDDEN &amp; ghi AuditLog từ chối" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;endFill=0;strokeWidth=1.4;strokeColor=#475569;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="272" as="sourcePoint" />
+            <mxPoint x="365" y="272" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c20" value="3b. [Đủ quyền RBAC] Chuyển xử lý duyệt &amp; kiểm tra phòng READY + INSERT slot [start, end)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="320" as="sourcePoint" />
+            <mxPoint x="1185" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c21" value="alt [Điều kiện phòng trống &amp; phân quyền Xem mã tạm (temp_code:view)]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=24;fillColor=none;strokeColor=#64748B;strokeWidth=1.4;fontStyle=1;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="365" width="1500" height="255" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="4a. [Phòng đang có khách / chờ dọn / trùng lịch] Từ chối 409 -&gt; Hẹn giờ khác hoặc hỗ trợ trực tiếp" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;endFill=0;strokeWidth=1.4;strokeColor=#475569;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="405" as="sourcePoint" />
+            <mxPoint x="365" y="405" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c23" value="4b. [Phòng trống hợp lệ] Sinh mã tạm 6 số riêng (mã lượt cũ vẫn EXPIRED) &amp; đồng bộ khóa" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="450" as="sourcePoint" />
+            <mxPoint x="1455" y="450" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c24" value="5. Khóa xác nhận đồng bộ thành công (SYNCED / ACTIVATED trong giờ hẹn)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;endFill=0;strokeWidth=1.4;strokeColor=#475569;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1455" y="490" as="sourcePoint" />
+            <mxPoint x="900" y="490" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c25" value="6. Bấm Xem mã tạm -&gt; RbacPermissionGuard kiểm tra quyền temp_code:view (ghi AuditLog 0 số PIN)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="538" as="sourcePoint" />
+            <mxPoint x="900" y="538" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c26" value="7. Cung cấp mã tạm cho khách mở đúng phòng trong giờ hẹn (không tính là check-in)" style="html=1;verticalAlign=bottom;dashed=1;endArrow=open;endFill=0;strokeWidth=1.4;strokeColor=#475569;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="588" as="sourcePoint" />
+            <mxPoint x="115" y="588" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c27" value="opt [Đặt lại mã tạm — yêu cầu quyền RBAC temp_code:reset]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=24;fillColor=none;strokeColor=#64748B;strokeWidth=1.4;fontStyle=1;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="642" width="1500" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="c28" value="8. Quản lý bấm Đặt lại mã tạm -&gt; Kiểm tra quyền temp_code:reset" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="684" as="sourcePoint" />
+            <mxPoint x="900" y="684" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c29" value="9. Thu hồi ngay mã tạm cũ (REVOKED) &amp; đồng bộ mã tạm 6 số mới (không ảnh hưởng lượt đặt khác)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="728" as="sourcePoint" />
+            <mxPoint x="1455" y="728" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c30" value="10. Ghi AuditLog (người đặt lại, thời điểm, request_code) &amp; chỉ hiển thị khi khóa xác nhận" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="774" as="sourcePoint" />
+            <mxPoint x="1185" y="774" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c31" value="alt [Kết thúc lấy đồ &amp; Giải phóng lịch an toàn — quyền temp_code:revoke]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=210;height=24;fillColor=none;strokeColor=#64748B;strokeWidth=1.4;fontStyle=1;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="830" width="1500" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c32" value="11a. [Khách lấy xong sớm -&gt; Bấm Hoàn tất (temp_code:revoke)] Gửi lệnh thu hồi mã tạm ngay" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="878" as="sourcePoint" />
+            <mxPoint x="900" y="878" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c33" value="12a. Thu hồi mã tạm trên khóa -&gt; nhận xác nhận REVOKED" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="925" as="sourcePoint" />
+            <mxPoint x="1455" y="925" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c34" value="13a. Chỉ sau khi xác nhận REVOKED mới giải phóng phần lịch giữ còn lại &amp; ghi AuditLog" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="900" y="975" as="sourcePoint" />
+            <mxPoint x="1185" y="975" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c35" value="11b. [Chưa bấm Hoàn tất] Đúng cuối khung giờ hẹn: Mã tạm tự hết hiệu lực (EXPIRED)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#0F172A;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1455" y="1045" as="sourcePoint" />
+            <mxPoint x="900" y="1045" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
