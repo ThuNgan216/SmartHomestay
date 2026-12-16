@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f4f6f9">
+    <meta name="description" content="Bản xem trước giao diện đặt phòng Smart Homestay. Giao diện cho phép thử chọn ngày, gói lưu trú và giờ nhận phòng.">
+    <title>Smart Homestay | Bản xem trước</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./assets/css/styles.css">
+    <script src="./assets/js/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-layout">
+      <section class="app-shell" aria-label="Bản xem trước Smart Homestay">
+        <header class="topbar">
+          <a class="brand" href="./" aria-label="Smart Homestay, về trang tìm phòng">
+            <span class="brand-mark">SH</span>
+            <span class="brand-name">Smart Homestay</span>
+          </a>
+          <div class="top-actions">
+            <button class="top-action" type="button" data-notice="support">
+              <img src="./assets/images/support-phone.svg" alt="" width="13" height="13">
+              <span>Hỗ trợ</span>
+            </button>
+            <button class="top-action login-action" type="button" data-notice="login">Đăng nhập</button>
+          </div>
+        </header>
+
+        <main class="screen" id="screen" tabindex="-1" aria-label="Nội dung Smart Homestay">
+          <div class="screen-content" id="screen-content"></div>
+        </main>
+
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Điều hướng chính">
+          <button class="nav-item is-active" type="button" data-tab="search" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 10.5 7.5-6 7.5 6v9h-5v-5.5h-5V19h-5z"/></svg>
+            <span>Tìm phòng</span>
+          </button>
+          <button class="nav-item" type="button" data-tab="bookings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15H5z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg>
+            <span>Đặt phòng</span>
+          </button>
+          <button class="nav-item" type="button" data-tab="account">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25"/><path d="M5.5 19c.4-3.1 2.9-5 6.5-5s6.1 1.9 6.5 5z"/></svg>
+            <span>Tài khoản</span>
+          </button>
+        </nav>
+      </section>
+
+      <aside class="preview-info" aria-label="Thông tin bản xem trước">
+        <span class="preview-kicker">SMART HOMESTAY · BẢN XEM TRƯỚC</span>
+        <h1>Thử chọn lịch trước khi xem phòng</h1>
+        <p>Giao diện được dựng theo thiết kế đã duyệt. Lịch ban đầu để trống để bạn tự chọn ngày, gói lưu trú và giờ nhận phòng.</p>
+        <ol class="preview-steps">
+          <li><span>1</span><div><strong>Chọn ngày</strong><small>Lịch không tự chọn ngày khi mở trang.</small></div></li>
+          <li><span>2</span><div><strong>Chọn gói lưu trú</strong><small>Chọn 3 giờ, 6 giờ, 12 giờ hoặc qua đêm.</small></div></li>
+          <li><span>3</span><div><strong>Chọn giờ nhận phòng</strong><small>Xem trạng thái phòng và giá minh họa.</small></div></li>
+        </ol>
+        <p class="preview-disclaimer">Trang công khai này chỉ mô phỏng giao diện. Không có đặt phòng, đăng nhập, thanh toán hoặc dữ liệu phòng trực tiếp.</p>
+        <a class="repo-link" href="https://github.com/ThuNgan216/SmartHomestay" target="_blank" rel="noreferrer">Xem mã nguồn trên GitHub <span aria-hidden="true">↗</span></a>
+      </aside>
+    </div>
+
+    <dialog class="notice-dialog" id="notice-dialog" aria-labelledby="notice-title">
+      <form method="dialog">
+        <button class="dialog-close" value="close" aria-label="Đóng">×</button>
+        <div class="dialog-mark" aria-hidden="true">SH</div>
+        <h2 id="notice-title">Bản xem trước giao diện</h2>
+        <p id="notice-message">Thao tác này chưa kết nối với hệ thống đặt phòng.</p>
+        <button class="dialog-confirm" value="close">Đã hiểu</button>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
