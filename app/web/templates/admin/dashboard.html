@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Quản lý vận hành — Smart Homestay</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      background-color: #F4F6F9;
+      color: #0F172A;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: contain;
+    }
+    h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .safe-top { padding-top: max(10px, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F4F6F9]">
+  {% set ready_count = rooms_summary | selectattr('readiness_status', 'equalto', 'READY') | list | length %}
+  {% set total_rooms_count = rooms_summary | length %}
+  {% set active_stay_count = bookings | selectattr('lifecycle_status', 'equalto', 'CHECKED_IN') | list | length %}
+  {% set overdue_bookings = bookings | selectattr('remaining_payment_status', 'equalto', 'OVERDUE_DEBT') | list %}
+  {% set vi_age = {'VERIFIED_ADULT': '18+', 'PENDING': 'Chờ xác minh', 'UNDERAGE': 'Dưới 18', 'BLURRY': 'Ảnh mờ', 'REJECTED': 'Không hợp lệ'} %}
+  {% set vi_deposit = {'PAID': 'Đã cọc 50%', 'PENDING': 'Chờ cọc', 'EXPIRED': 'Hết hạn giữ', 'REFUNDED': 'Đã hoàn cọc', 'PARTIAL_REFUND': 'Hoàn 50% cọc', 'FORFEITED': 'Không hoàn cọc'} %}
+  {% set vi_lock = {'ACTIVATED': 'Đang hoạt động', 'SYNCED': 'Đã đồng bộ', 'REVOKED': 'Đã thu hồi', 'EXPIRED': 'Đã hết hạn', 'PENDING': 'Chờ đồng bộ', 'SYNC_FAILED': 'Lỗi đồng bộ', 'REVOKE_PENDING': 'Chờ thu hồi'} %}
+  {% set vi_delivery = {'DELIVERED': 'Đã gửi mã', 'PENDING': 'Chờ gửi', 'FAILED': 'Gửi lỗi'} %}
+  {% set vi_cleaning = {'CLEANED': 'Đã dọn xong', 'CLEANING_PENDING': 'Đang dọn', 'NOT_STARTED': 'Chưa dọn'} %}
+  {% set vi_lifecycle = {'CONFIRMED': 'Đã xác nhận', 'CHECKED_IN': 'Đang lưu trú', 'CHECKED_OUT': 'Đã trả phòng', 'COMPLETED': 'Đã hoàn tất', 'PENDING_DEPOSIT': 'Chờ đặt cọc', 'DRAFT': 'Đang tạo đơn', 'CANCELLED': 'Đã hủy', 'HOLD_EXPIRED': 'Hết hạn giữ', 'NO_SHOW': 'Không đến'} %}
+  {% set vi_lost = {'SUBMITTED': 'Chờ duyệt', 'APPROVED': 'Đã duyệt', 'COMPLETED': 'Đã hoàn tất', 'REJECTED': 'Từ chối', 'REVOKE_PENDING': 'Chờ thu hồi'} %}
+  {% set vi_role = {'OWNER': 'Chủ cơ sở', 'MANAGER': 'Quản lý', 'HOUSEKEEPING_STAFF': 'Nhân viên dọn phòng', 'GUEST': 'Khách hàng', 'SYSTEM': 'Hệ thống'} %}
+
+  <!-- Sidebar trái trên máy tính (Figma A03) -->
+  <aside class="hidden md:flex w-[228px] shrink-0 bg-white border-r border-[#DCE3EC] flex-col justify-between sticky top-0 h-screen">
+    <div class="p-4 space-y-5">
+      <a href="/admin" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-extrabold text-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </span>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-[#0F172A] truncate">Smart Homestay</div>
+          <div class="text-[11px] text-[#64748B] truncate">Quản lý vận hành</div>
+        </div>
+      </a>
+
+      <div class="space-y-1">
+        <div class="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Vận hành</div>
+        <button type="button" data-nav="schedule" onclick="switchAdminTab('schedule')" class="admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-bold bg-[#ECFDF5] text-[#0F766E]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Lịch phòng</span>
+        </button>
+        <button type="button" data-nav="bookings" onclick="switchAdminTab('bookings')" class="admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <span>Đặt phòng</span>
+        </button>
+        <button type="button" data-nav="reconcile" onclick="switchAdminTab('reconcile')" class="admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+          <span>Đối soát thanh toán</span>
+        </button>
+        <button type="button" data-nav="lost-items" onclick="switchAdminTab('lost-items')" class="admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          <span>Đồ bỏ quên</span>
+        </button>
+        <button type="button" data-nav="rooms" onclick="switchAdminTab('rooms')" class="admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>
+          <span>Phòng &amp; Bảng giá</span>
+        </button>
+
+        {% if current_user.role == 'OWNER' %}
+        <div class="pt-3 px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Quản trị</div>
+        <a href="/admin/users" class="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Nhân sự &amp; Phân quyền</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="p-4 border-t border-[#DCE3EC] space-y-2.5">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-[#ECFDF5] text-[#0F766E] font-extrabold text-xs flex items-center justify-center shrink-0">{{ user_initials }}</span>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-[#0F172A] truncate">{{ current_user.full_name }} · {{ 'Chủ cơ sở' if current_user.role == 'OWNER' else 'Quản lý' }}</div>
+          <div class="text-[11px] font-mono text-[#64748B] truncate">SĐT: {{ support_phone }}</div>
+        </div>
+      </div>
+      <button type="button" onclick="logoutAdmin()" class="w-full min-h-[38px] rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#B91C1C] text-xs font-semibold text-[#475569] transition">
+        Đăng xuất
+      </button>
+    </div>
+  </aside>
+
+  <!-- Khung nội dung chính (Desktop + Mobile) -->
+  <div class="flex-1 min-w-0 flex flex-col min-h-screen">
+    <!-- Topbar Desktop (Figma A03) -->
+    <header class="hidden md:flex sticky top-0 z-20 h-14 bg-white border-b border-[#DCE3EC] px-6 items-center justify-between">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="text-[#64748B]">Vận hành</span>
+        <span class="text-[#94A3B8]">/</span>
+        <strong id="desktopBreadcrumb" class="font-bold text-[#0F172A]">Lịch phòng</strong>
+      </div>
+      <div class="flex items-center gap-3">
+        {% if current_user.role == 'OWNER' %}
+        <a href="/admin/users" class="px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#0F766E] text-xs font-bold hover:bg-[#D1FAE5] transition">Nhân sự &amp; Phân quyền</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Topbar Mobile (Figma A04) -->
+    <header class="md:hidden sticky top-0 z-20 bg-white border-b border-[#DCE3EC] px-3.5 pb-2.5 safe-top flex items-center justify-between gap-2">
+      <a href="/admin" class="flex items-center gap-2 min-h-[44px] min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </span>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-[#0F172A] truncate">Smart Homestay</div>
+          <div class="text-[11px] text-[#64748B] truncate">Quản lý vận hành</div>
+        </div>
+      </a>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="w-8 h-8 rounded-full bg-[#ECFDF5] text-[#0F766E] text-xs font-extrabold flex items-center justify-center">{{ user_initials }}</span>
+        <button type="button" onclick="logoutAdmin()" class="px-2.5 min-h-[34px] rounded-lg border border-[#DCE3EC] bg-[#F8FAFC] text-[11px] font-semibold text-[#475569]">Đăng xuất</button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-3.5 md:p-6 space-y-4 md:space-y-5 max-w-[1160px] w-full">
+      <div id="adminAlert" role="alert" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
+
+      <!-- TAB 1: LỊCH PHÒNG (Figma A03 Desktop & A04 Mobile) -->
+      <section id="tab_schedule" class="admin-tab space-y-4">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Lịch phòng</h1>
+            <p class="text-xs text-[#64748B]">Quản lý lịch sử dụng và đặt phòng · {{ schedule_range_vi }}</p>
+          </div>
+          {% if 'settings:manage' in (current_user.permissions_json or []) %}
+          <button type="button" onclick="openMaintModal()" class="min-h-[42px] px-4 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold shadow-sm">
+            + Chặn bảo trì
+          </button>
+          {% endif %}
+        </div>
+
+        <!-- 4 Thẻ KPI -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-[#64748B]">
+              <span class="w-6 h-6 rounded-lg bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20"/></svg>
+              </span>
+              <span>Phòng sẵn sàng</span>
+            </div>
+            <div class="font-mono text-2xl font-extrabold text-[#0F766E] mt-2">{{ ready_count }} / {{ total_rooms_count }}</div>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-[#64748B]">
+              <span class="w-6 h-6 rounded-lg bg-[#F1F5F9] text-[#0F172A] flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              </span>
+              <span>Đang lưu trú</span>
+            </div>
+            <div class="font-mono text-2xl font-extrabold text-[#0F172A] mt-2">{{ active_stay_count }} lượt</div>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-[#64748B]">
+              <span class="w-6 h-6 rounded-lg bg-[#F1F5F9] text-[#0F172A] flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+              </span>
+              <span>Chờ đối soát</span>
+            </div>
+            <div class="font-mono text-2xl font-extrabold text-[#0F172A] mt-2">{{ reconciliations | length }} giao dịch</div>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="flex items-center gap-1.5 text-xs text-[#64748B]">
+              <span class="w-6 h-6 rounded-lg bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+              </span>
+              <span>Quá hạn thanh toán</span>
+            </div>
+            <div class="font-mono text-2xl font-extrabold text-[#DC2626] mt-2">{{ overdue_bookings | length }} đơn</div>
+          </div>
+        </div>
+
+        <!-- Lịch sử dụng phòng: Desktop Timeline (A03) -->
+        <section class="hidden md:block rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-[#0F172A]">Lịch sử dụng phòng</h2>
+            <div class="relative flex items-center gap-1.5">
+              <button type="button" onclick="shiftAdminDate(-1)" aria-label="Ngày trước"
+                      class="w-9 h-[38px] rounded-xl border border-[#DCE3EC] bg-white hover:bg-[#F8FAFC] text-sm font-bold text-[#0F172A] flex items-center justify-center">‹</button>
+              <button id="adminCalendarBtn" type="button" onclick="toggleAdminCalendar()"
+                      class="min-h-[38px] px-3 rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-xs font-mono font-bold text-[#0F766E] flex items-center gap-2">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span id="adminSelectedDateLabel">{{ schedule_date[8:10] }}/{{ schedule_date[5:7] }}/{{ schedule_date[0:4] }}</span>
+                <span aria-hidden="true">▾</span>
+              </button>
+              <button type="button" onclick="shiftAdminDate(1)" aria-label="Ngày sau"
+                      class="w-9 h-[38px] rounded-xl border border-[#DCE3EC] bg-white hover:bg-[#F8FAFC] text-sm font-bold text-[#0F172A] flex items-center justify-center">›</button>
+              <a href="/admin" class="px-3 min-h-[38px] inline-flex items-center rounded-xl border border-[#DCE3EC] bg-white text-xs font-bold text-[#0F172A] hover:bg-[#F8FAFC]">Hôm nay</a>
+
+              <!-- Lịch tháng chọn ngày (Figma A03b) -->
+              <div id="adminCalendarPanel" class="hidden absolute right-0 top-11 z-40 w-[300px] rounded-2xl border border-[#DCE3EC] bg-white p-3 space-y-2.5 shadow-xl">
+                <div class="flex items-center justify-between">
+                  <button type="button" onclick="shiftAdminCalMonth(-1)" aria-label="Tháng trước"
+                          class="w-8 h-8 rounded-lg bg-[#F8FAFC] border border-[#DCE3EC] text-sm font-bold text-[#0F172A] flex items-center justify-center">‹</button>
+                  <div id="adminCalMonthTitle" class="text-xs font-extrabold text-[#0F172A]">Tháng -- / ----</div>
+                  <button type="button" onclick="shiftAdminCalMonth(1)" aria-label="Tháng sau"
+                          class="w-8 h-8 rounded-lg bg-[#F8FAFC] border border-[#DCE3EC] text-sm font-bold text-[#0F172A] flex items-center justify-center">›</button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#64748B]">
+                  <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+                </div>
+                <div id="adminCalGrid" class="grid grid-cols-7 gap-1"></div>
+                <div class="flex items-center justify-between text-[10px] pt-1.5 border-t border-[#E2E8F0]">
+                  <span class="font-semibold text-[#0F766E]">□ Hôm nay</span>
+                  <span class="font-semibold text-[#0F172A]">■ Đang xem</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto pb-1">
+            <div class="min-w-[760px] space-y-2.5">
+              <div class="grid grid-cols-[120px_1fr] items-center text-[11px] font-mono text-[#64748B]">
+                <span>PHÒNG / TRẠNG THÁI</span>
+                <div class="flex justify-between border-b border-[#E2E8F0] pb-1">
+                  <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00 (+1)</span>
+                </div>
+              </div>
+
+              {% for row in timeline_rows %}
+              <div class="grid grid-cols-[120px_1fr] items-center gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs font-extrabold text-[#0F172A]">{{ row.room_code }}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold {% if row.readiness_status == 'READY' %}bg-[#ECFDF5] text-[#0F766E]{% elif row.readiness_status == 'CLEANING_PENDING' %}bg-[#FEF3C7] text-[#92400E]{% else %}bg-[#ECFDF5] text-[#0F766E]{% endif %}">
+                      {{ row.readiness_status_vi }}
+                    </span>
+                  </div>
+                </div>
+                <div class="relative h-11 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] overflow-visible">
+                  {% for seg in row.segments %}
+                    {% if seg.is_short_callout %}
+                      <button type="button" onclick="showSegmentInfo('{{ seg.label }}')"
+                              style="left: {{ seg.left_pct }}%; width: max({{ seg.width_pct }}%, 3px);"
+                              class="absolute top-2 bottom-2 bg-[#F59E0B] rounded-sm" title="{{ seg.label }}">
+                        <span class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded bg-[#0F172A] text-white text-[10px] font-bold">10 phút</span>
+                      </button>
+                    {% else %}
+                      <div style="left: {{ seg.left_pct }}%; width: {{ seg.width_pct }}%;"
+                           class="absolute top-1.5 bottom-1.5 rounded-lg px-2 flex items-center text-[11px] font-bold text-white truncate {{ seg.color_cls }}"
+                           title="{{ seg.label }}">{{ seg.label }}</div>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+            <span class="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#0F766E] font-semibold">Sẵn sàng</span>
+            <span class="px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] font-semibold">Đang dọn</span>
+            <span class="px-2 py-0.5 rounded-md bg-[#FEE2E2] text-[#B91C1C] font-semibold">Bảo trì / Bỏ quên đồ</span>
+            <span class="text-[#64748B]">+15p: thời gian đệm dọn phòng</span>
+          </div>
+        </section>
+
+        <!-- Lịch sử dụng phòng: Mobile List (A04) -->
+        <section class="md:hidden rounded-2xl bg-white border border-[#DCE3EC] p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-[#0F172A]">Lịch sử dụng phòng</h2>
+            <a href="/admin" class="text-xs font-bold text-[#0F766E]">Làm mới</a>
+          </div>
+          <div class="divide-y divide-[#F1F5F9]">
+            {% for rm in rooms_summary %}
+            <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] font-mono text-xs font-extrabold text-[#0F766E] flex items-center justify-center shrink-0">{{ rm.code }}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0F172A] truncate">{{ rm.name }}</div>
+                  <div class="text-[11px] text-[#64748B]">Đệm dọn 15 phút sau trả phòng</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 {% if rm.readiness_status == 'READY' %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#FEF3C7] text-[#92400E]{% endif %}">
+                {% if rm.readiness_status == 'READY' %}Sẵn sàng{% elif rm.readiness_status == 'CLEANING_PENDING' %}Đang dọn{% else %}Đang có khách{% endif %}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- Đặt phòng gần đây (A03 Desktop + A04 Mobile) -->
+        <section class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 md:p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm md:text-base font-extrabold text-[#0F172A]">Đặt phòng gần đây ({{ bookings | length }})</h2>
+            <button type="button" onclick="switchAdminTab('bookings')" class="text-xs font-bold text-[#0F766E]">Xem tất cả →</button>
+          </div>
+          {% if bookings %}
+          <div class="divide-y divide-[#F1F5F9]">
+            {% for b in bookings[:6] %}
+            <div class="py-3 first:pt-1 last:pb-1 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-[#0F172A]">{{ b.guest_full_name }}</span>
+                  <span class="font-mono text-xs text-[#64748B]">{{ b.booking_code }} • {{ b.room_code }}</span>
+                  <span class="font-mono text-xs text-[#0F766E] font-semibold">{{ b.check_in_at[11:16] }} → {{ b.check_out_at[11:16] }}</span>
+                </div>
+                <div class="hidden md:flex flex-wrap gap-1 text-[11px]">
+                  <span class="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">Độ tuổi: {{ vi_age.get(b.age_check_status, b.age_check_status) }}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">Cọc: {{ vi_deposit.get(b.deposit_status, b.deposit_status) }}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E]">Còn lại: {{ b.remaining_payment_status_vi }}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">Khóa: {{ vi_lock.get(b.lock_sync_status, b.lock_sync_status) }}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">Gửi mã: {{ vi_delivery.get(b.code_delivery_status, b.code_delivery_status) }}</span>
+                  <span class="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">Dọn phòng: {{ vi_cleaning.get(b.cleaning_status, b.cleaning_status) }}</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-between md:justify-end gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if b.lifecycle_status in ('CONFIRMED','CHECKED_IN','COMPLETED','CHECKED_OUT') %}bg-[#ECFDF5] text-[#0F766E]{% elif b.lifecycle_status in ('CANCELLED','NO_SHOW') %}bg-[#FEF2F2] text-[#B91C1C]{% else %}bg-[#FEF3C7] text-[#92400E]{% endif %}">
+                  {{ vi_lifecycle.get(b.lifecycle_status, b.lifecycle_status) }}
+                </span>
+                <button type="button" onclick='openBookingSheet({{ b | tojson }})' class="px-3 min-h-[38px] rounded-xl border border-[#DCE3EC] bg-white hover:border-[#0F766E] text-xs font-bold text-[#0F172A]">
+                  Chi tiết đơn
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-xs text-[#64748B]">Chưa có lượt đặt phòng nào.</p>
+          {% endif %}
+        </section>
+      </section>
+
+      <!-- TAB 2: ĐẶT PHÒNG (Figma A06 Desktop & C1 Mobile) -->
+      <section id="tab_bookings" class="admin-tab hidden space-y-4">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Đặt phòng</h1>
+            <p class="text-xs text-[#64748B]">Theo dõi đơn, tiền cọc và tình trạng nhận phòng.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 md:gap-3">
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="text-[11px] text-[#64748B]">Tổng số đơn</div>
+            <div class="font-mono text-xl md:text-2xl font-extrabold text-[#0F172A] mt-1">{{ bookings | length }}</div>
+          </div>
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="text-[11px] text-[#64748B]">Đang lưu trú</div>
+            <div class="font-mono text-xl md:text-2xl font-extrabold text-[#0F766E] mt-1">{{ active_stay_count }}</div>
+          </div>
+          <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 shadow-sm">
+            <div class="text-[11px] text-[#64748B]">Quá hạn thanh toán</div>
+            <div class="font-mono text-xl md:text-2xl font-extrabold text-[#DC2626] mt-1">{{ overdue_bookings | length }}</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 md:p-4 space-y-3 shadow-sm">
+          <div class="flex flex-col md:flex-row gap-2">
+            <input id="bookingSearchInput" type="search" oninput="filterBookingsTable()" placeholder="Tìm mã đơn hoặc tên khách..."
+                   class="flex-1 min-h-[40px] px-3 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs" />
+            <select id="bookingRoomFilter" onchange="filterBookingsTable()" class="min-h-[40px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-xs font-semibold">
+              <option value="">Tất cả phòng</option>
+              {% for rm in rooms_summary %}
+              <option value="{{ rm.code }}">{{ rm.code }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]">
+                  <th class="py-2.5 px-3">Đơn / Khách</th>
+                  <th class="py-2.5 px-3">Phòng</th>
+                  <th class="py-2.5 px-3">Thanh toán</th>
+                  <th class="py-2.5 px-3">Trạng thái</th>
+                  <th class="py-2.5 px-3 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#F1F5F9]">
+                {% for b in bookings %}
+                <tr class="booking-filter-row hover:bg-[#F8FAFC]" data-search="{{ (b.booking_code ~ ' ' ~ b.guest_full_name ~ ' ' ~ b.guest_phone) | lower }}" data-room="{{ b.room_code }}">
+                  <td class="py-3 px-3">
+                    <div class="font-mono font-extrabold text-[#0F172A]">{{ b.booking_code }}</div>
+                    <div class="text-[#475569]">{{ b.guest_full_name }} • {{ b.guest_phone }}</div>
+                  </td>
+                  <td class="py-3 px-3 font-mono font-bold text-[#0F172A]">{{ b.room_code }}</td>
+                  <td class="py-3 px-3 text-[#475569]">{{ b.remaining_payment_status_vi }}</td>
+                  <td class="py-3 px-3">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">{{ vi_lifecycle.get(b.lifecycle_status, b.lifecycle_status) }}</span>
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button type="button" onclick='openBookingSheet({{ b | tojson }})' class="px-3 min-h-[36px] rounded-xl border border-[#DCE3EC] bg-white hover:border-[#0F766E] font-bold text-[#0F172A]">Chi tiết đơn</button>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="md:hidden space-y-2.5">
+            {% for b in bookings %}
+            <button type="button" onclick='openBookingSheet({{ b | tojson }})'
+                    class="booking-filter-card w-full text-left rounded-xl border border-[#DCE3EC] p-3.5 bg-[#F8FAFC] space-y-1.5"
+                    data-search="{{ (b.booking_code ~ ' ' ~ b.guest_full_name ~ ' ' ~ b.guest_phone) | lower }}" data-room="{{ b.room_code }}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-extrabold text-[#0F172A]">{{ b.room_code }} · {{ b.booking_code }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#CCFBF1] text-[#0F766E]">{{ vi_lifecycle.get(b.lifecycle_status, b.lifecycle_status) }}</span>
+              </div>
+              <div class="text-sm font-bold text-[#0F172A]">{{ b.guest_full_name }} ({{ b.guest_phone }})</div>
+              <div class="flex items-center justify-between text-xs text-[#475569]">
+                <span class="font-mono">{{ b.check_in_at[11:16] }} → {{ b.check_out_at[11:16] }}</span>
+                <span class="font-bold text-[#92400E]">{{ b.remaining_payment_status_vi }}</span>
+              </div>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ĐỐI SOÁT THANH TOÁN (Figma A07 Desktop & C2 Mobile) -->
+      <section id="tab_reconcile" class="admin-tab hidden space-y-4">
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Đối soát thanh toán</h1>
+          <p class="text-xs text-[#64748B]">Kiểm tra giao dịch và theo dõi công nợ đặt phòng.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2.5 shadow-sm">
+            <h2 class="text-sm font-extrabold text-[#0F172A]">Giao dịch cần đối soát ({{ reconciliations | length }})</h2>
+            {% if reconciliations %}
+              {% for tx in reconciliations %}
+              <div class="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs space-y-2">
+                <div class="font-mono font-bold text-[#92400E]">{{ tx.provider_txn_id }} · {{ "{:,}".format(tx.amount_vnd) }}đ</div>
+                <div class="text-[#475569]">Lý do: {{ tx.mismatch_reason }}</div>
+                <button type="button" onclick="resolveRecon('{{ tx.id }}')" class="px-3 min-h-[44px] rounded-lg bg-[#0F766E] text-white font-bold">
+                  Đánh dấu đã đối soát
+                </button>
+              </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-xs text-[#475569]">Không có giao dịch sai lệch cần đối soát.</p>
+            {% endif %}
+          </section>
+
+          <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2.5 shadow-sm">
+            <h2 class="text-sm font-extrabold text-[#0F172A]">Nhật ký thao tác (0 số PIN)</h2>
+            <div class="max-h-72 overflow-y-auto divide-y divide-[#F1F5F9] text-xs">
+              {% for log in audit_logs %}
+              <div class="py-2">
+                <div class="flex justify-between gap-2">
+                  <span class="font-bold text-[#0F172A]">{{ log.action }}</span>
+                  <span class="font-mono text-[#64748B]">{{ log.created_at[11:19] }}</span>
+                </div>
+                <div class="text-[#475569]">{{ vi_role.get(log.actor_role, log.actor_role) }} · {{ log.reference_code }} — {{ log.reason or '' }}</div>
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TAB 4: ĐỒ BỎ QUÊN (Figma A08 Desktop & C3 Mobile) -->
+      <section id="tab_lost-items" class="admin-tab hidden space-y-4">
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Đồ bỏ quên &amp; Mã tạm</h1>
+          <p class="text-xs text-[#64748B]">Ghi nhận tài sản tìm thấy, duyệt khung giờ và cấp mã tạm 6 số.</p>
+        </div>
+
+        <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+          {% if lost_items %}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {% for req in lost_items %}
+            <div class="rounded-xl border border-[#E2E8F0] p-3.5 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono font-extrabold text-[#0F172A]">{{ req.request_code }} · {{ req.room_code }}</span>
+                <span class="px-2 py-0.5 rounded-full font-bold bg-[#FEF3C7] text-[#92400E]">{{ vi_lost.get(req.status, req.status) }}</span>
+              </div>
+              <div class="text-[#475569]">Lượt cũ: <span class="font-mono">{{ req.booking_code }}</span> · {{ req.guest_full_name }} ({{ req.guest_phone }})</div>
+              <div class="font-semibold text-[#0F172A]">Đồ bỏ quên: {{ req.item_description }}</div>
+              {% if req.approved_start_at and req.approved_end_at %}
+              <div class="font-mono text-[#0F766E]">Khung hẹn: {{ req.approved_start_at[11:16] }}–{{ req.approved_end_at[11:16] }} · Trạng thái mã: {{ req.code_state or 'CHƯA CẤP' }}</div>
+              {% endif %}
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                {% if req.status == 'SUBMITTED' and 'temp_code:approve' in (current_user.permissions_json or []) %}
+                <button type="button" onclick="lostAction('{{ req.id }}', 'approve')" class="px-3 min-h-[40px] rounded-lg bg-[#0F766E] text-white font-bold">Duyệt &amp; cấp mã</button>
+                {% endif %}
+                {% if req.status == 'APPROVED' and 'temp_code:view' in (current_user.permissions_json or []) %}
+                <button type="button" onclick="lostAction('{{ req.id }}', 'reveal-code')" class="px-3 min-h-[40px] rounded-lg bg-[#0F172A] text-[#5EEAD4] font-bold">Xem mã tạm</button>
+                {% endif %}
+                {% if req.status == 'APPROVED' and 'temp_code:reset' in (current_user.permissions_json or []) %}
+                <button type="button" onclick="lostAction('{{ req.id }}', 'reset-code')" class="px-3 min-h-[40px] rounded-lg border border-[#0F172A] text-[#0F172A] font-bold">Đặt lại mã</button>
+                {% endif %}
+                {% if req.status in ('APPROVED', 'REVOKE_PENDING') and 'temp_code:revoke' in (current_user.permissions_json or []) %}
+                <button type="button" onclick="lostAction('{{ req.id }}', 'complete')" class="px-3 min-h-[40px] rounded-lg bg-[#B45309] text-white font-bold">Hoàn tất</button>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-xs text-[#64748B]">Chưa có yêu cầu bỏ quên đồ nào.</p>
+          {% endif %}
+        </section>
+      </section>
+
+      <!-- TAB 5: PHÒNG & BẢNG GIÁ (Figma A09 Desktop & C4 Mobile) -->
+      <section id="tab_rooms" class="admin-tab hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Phòng &amp; Bảng giá</h1>
+            <p class="text-xs text-[#64748B]">Quản lý thông tin phòng và trạng thái vận hành.</p>
+          </div>
+          {% if 'settings:manage' in (current_user.permissions_json or []) %}
+          <button type="button" onclick="openCreateRoomModal()"
+                  class="px-4 min-h-[42px] rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold shadow-sm">
+            + Thêm phòng mới
+          </button>
+          {% endif %}
+        </div>
+
+        <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 shadow-sm">
+          <div class="divide-y divide-[#F1F5F9]">
+            {% for rm in rooms_summary %}
+            <div class="py-3 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-[#F1F5F9] text-[#0F172A]">{{ rm.code }}</span>
+                  <span class="text-sm font-bold text-[#0F172A]">{{ rm.name }}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {% if rm.readiness_status == 'READY' %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#FEF3C7] text-[#92400E]{% endif %}">
+                    {% if rm.readiness_status == 'READY' %}Sẵn sàng{% elif rm.readiness_status == 'CLEANING_PENDING' %}Đang dọn{% else %}Đang có khách{% endif %}
+                  </span>
+                </div>
+                <div class="text-xs text-[#64748B] font-mono">
+                  3h: {{ rm.package_prices.get('HOURLY_3H', 0) | vnd }} · 6h: {{ rm.package_prices.get('HOURLY_6H', 0) | vnd }} · 12h: {{ rm.package_prices.get('HOURLY_12H', 0) | vnd }} · Qua đêm: {{ rm.package_prices.get('OVERNIGHT', 0) | vnd }}
+                </div>
+              </div>
+              {% if 'settings:manage' in (current_user.permissions_json or []) %}
+              <button type="button" onclick='openEditRoomModal({{ rm | tojson }})'
+                      class="px-3.5 min-h-[40px] rounded-xl border border-[#DCE3EC] bg-white hover:border-[#0F766E] text-xs font-bold text-[#0F172A] shrink-0">
+                Chỉnh sửa
+              </button>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6 (MOBILE): THÊM (Figma C5) -->
+      <section id="tab_more" class="admin-tab hidden space-y-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-[#0F172A]">Thêm</h1>
+          <p class="text-xs text-[#64748B]">Các mục quản lý khác</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-[#DCE3EC] px-3.5 py-1.5 divide-y divide-[#F1F5F9] shadow-sm">
+          <button type="button" onclick="switchAdminTab('lost-items')" class="w-full min-h-[60px] py-2 flex items-center justify-between gap-3 text-left">
+            <div>
+              <div class="text-sm font-bold text-[#0F172A]">Đồ bỏ quên</div>
+              <div class="text-xs text-[#64748B]">Ghi nhận và bàn giao đồ vật</div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl border border-[#DCE3EC] text-xs font-bold text-[#0F172A]">Mở ›</span>
+          </button>
+          <button type="button" onclick="switchAdminTab('rooms')" class="w-full min-h-[60px] py-2 flex items-center justify-between gap-3 text-left">
+            <div>
+              <div class="text-sm font-bold text-[#0F172A]">Phòng &amp; Bảng giá</div>
+              <div class="text-xs text-[#64748B]">Quản lý thông tin phòng và mức giá</div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl border border-[#DCE3EC] text-xs font-bold text-[#0F172A]">Mở ›</span>
+          </button>
+          {% if current_user.role == 'OWNER' %}
+          <a href="/admin/users" class="w-full min-h-[60px] py-2 flex items-center justify-between gap-3 text-left">
+            <div>
+              <div class="text-sm font-bold text-[#0F766E]">Nhân sự &amp; Phân quyền</div>
+              <div class="text-xs text-[#64748B]">Quản lý tài khoản và quyền nhân sự</div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-[#ECFDF5] text-xs font-bold text-[#0F766E]">Mở ›</span>
+          </a>
+          {% endif %}
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav Mobile (Figma A04 / C1–C5) -->
+    <nav aria-label="Điều hướng quản lý" class="md:hidden sticky bottom-0 z-20 bg-white border-t border-[#DCE3EC] px-2 pt-2 safe-bottom grid grid-cols-4 gap-1">
+      <button type="button" data-mnav="schedule" onclick="switchAdminTab('schedule')" class="mnav-btn h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] bg-[#ECFDF5] text-[#0F766E] font-bold">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Lịch phòng</span>
+      </button>
+      <button type="button" data-mnav="bookings" onclick="switchAdminTab('bookings')" class="mnav-btn h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#475569] font-medium">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Đặt phòng</span>
+      </button>
+      <button type="button" data-mnav="reconcile" onclick="switchAdminTab('reconcile')" class="mnav-btn h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#475569] font-medium">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+        <span>Đối soát</span>
+      </button>
+      <button type="button" data-mnav="more" onclick="switchAdminTab('more')" class="mnav-btn h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#475569] font-medium">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        <span>Thêm</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet / Modal Chi tiết đặt phòng (Figma B01 Desktop & D1 Mobile) -->
+  <div id="bookingSheetBackdrop" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end md:items-center justify-center p-0 md:p-4" onclick="closeBookingSheet(event)">
+    <div class="w-full max-w-[430px] md:max-w-[520px] rounded-t-2xl md:rounded-2xl bg-white p-4 md:p-5 space-y-3 max-h-[85vh] overflow-y-auto shadow-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 id="sheetTitle" class="text-base font-extrabold text-[#0F172A]">Chi tiết đặt phòng</h3>
+        <button type="button" onclick="closeBookingSheet()" class="px-3 min-h-[40px] rounded-xl bg-[#F1F5F9] text-xs font-bold text-[#0F172A]">Đóng</button>
+      </div>
+      <div id="sheetBody" class="space-y-2 text-xs text-[#475569]"></div>
+      <div id="sheetActions" class="space-y-2 pt-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal Chỉnh sửa phòng & bảng giá (Figma B06) -->
+  <div id="editRoomModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="submitEditRoom(event)" class="w-full max-w-md rounded-2xl bg-white p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="editRoomTitle" class="text-base font-extrabold text-[#0F172A]">Chỉnh sửa phòng &amp; bảng giá</h3>
+        <button type="button" onclick="closeEditRoomModal()" class="px-3 min-h-[36px] rounded-xl bg-[#F1F5F9] text-xs font-bold">Đóng</button>
+      </div>
+      <input id="editRoomId" type="hidden" />
+      <label class="block text-xs">
+        <span class="font-semibold text-[#475569]">Tên phòng</span>
+        <input id="editRoomName" type="text" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      </label>
+      <label class="block text-xs">
+        <span class="font-semibold text-[#475569]">Mô tả phòng</span>
+        <input id="editRoomDesc" type="text" class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      </label>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Số khách tối đa</span>
+          <input id="editRoomGuests" type="number" min="1" max="10" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gia hạn / giờ (đ)</span>
+          <input id="editRoomExt" type="number" min="10000" step="10000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 3 giờ (đ)</span>
+          <input id="editPrice3h" type="number" min="10000" step="10000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 6 giờ (đ)</span>
+          <input id="editPrice6h" type="number" min="10000" step="10000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 12 giờ (đ)</span>
+          <input id="editPrice12h" type="number" min="10000" step="10000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Qua đêm (đ)</span>
+          <input id="editPriceOvernight" type="number" min="10000" step="10000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeEditRoomModal()" class="flex-1 min-h-[46px] rounded-xl bg-[#F1F5F9] text-sm font-bold">Hủy</button>
+        <button type="submit" class="flex-1 min-h-[46px] rounded-xl bg-[#0F766E] text-white text-sm font-bold">Lưu thay đổi</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal Thêm phòng mới -->
+  <div id="createRoomModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="submitCreateRoom(event)" class="w-full max-w-md rounded-2xl bg-white p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-[#0F172A]">Thêm phòng mới</h3>
+        <button type="button" onclick="closeCreateRoomModal()" class="px-3 min-h-[36px] rounded-xl bg-[#F1F5F9] text-xs font-bold">Đóng</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Mã phòng</span>
+          <input id="createRoomCode" type="text" required maxlength="30" placeholder="P202" class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm uppercase" />
+        </label>
+        <label class="block col-span-2">
+          <span class="font-semibold text-[#475569]">Tên phòng</span>
+          <input id="createRoomName" type="text" required maxlength="120" placeholder="Garden View Studio" class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+        </label>
+      </div>
+      <label class="block text-xs">
+        <span class="font-semibold text-[#475569]">Mô tả phòng</span>
+        <input id="createRoomDesc" type="text" placeholder="Ban công thoáng, bếp nhỏ, Smart TV" class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      </label>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Số khách tối đa</span>
+          <input id="createRoomGuests" type="number" min="1" max="20" value="2" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gia hạn / giờ (đ)</span>
+          <input id="createRoomExt" type="number" min="10000" step="10000" value="120000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 3 giờ (đ)</span>
+          <input id="createPrice3h" type="number" min="10000" step="10000" value="400000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 6 giờ (đ)</span>
+          <input id="createPrice6h" type="number" min="10000" step="10000" value="650000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Gói 12 giờ (đ)</span>
+          <input id="createPrice12h" type="number" min="10000" step="10000" value="950000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+        <label class="block">
+          <span class="font-semibold text-[#475569]">Qua đêm (đ)</span>
+          <input id="createPriceOvernight" type="number" min="10000" step="10000" value="800000" required class="mt-1 w-full min-h-[42px] rounded-xl border border-[#DCE3EC] px-3 font-mono text-sm" />
+        </label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeCreateRoomModal()" class="flex-1 min-h-[46px] rounded-xl bg-[#F1F5F9] text-sm font-bold">Hủy</button>
+        <button type="submit" class="flex-1 min-h-[46px] rounded-xl bg-[#0F766E] text-white text-sm font-bold">Tạo phòng</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal Chặn lịch bảo trì (Figma B08 Desktop & D8 Mobile) -->
+  <div id="maintModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form onsubmit="submitMaint(event)" class="w-full max-w-md rounded-2xl bg-white p-5 space-y-3 shadow-xl">
+      <h3 class="text-base font-extrabold text-[#0F172A]">Chặn lịch bảo trì phòng</h3>
+      <select id="maintRoomId" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm">
+        {% for row in timeline_rows %}
+        <option value="{{ row.room_id }}">{{ row.room_code }}</option>
+        {% endfor %}
+      </select>
+      <input id="maintStart" type="datetime-local" required class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <input id="maintEnd" type="datetime-local" required class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <input id="maintReason" type="text" required placeholder="Lý do bảo trì..." class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <div class="flex gap-2">
+        <button type="button" onclick="closeMaintModal()" class="flex-1 min-h-[48px] rounded-xl bg-[#F1F5F9] text-sm font-bold">Hủy</button>
+        <button type="submit" class="flex-1 min-h-[48px] rounded-xl bg-[#0F766E] text-white text-sm font-bold">Lưu chặn lịch</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const adminSelDate = {{ schedule_date | tojson }};
+    const adminTodayIso = {{ (sim_now[11:15] ~ '-' ~ sim_now[8:10] ~ '-' ~ sim_now[5:7]) | tojson if false else schedule_date | tojson }};
+    let adminCalYear = Number(adminSelDate.slice(0, 4));
+    let adminCalMonth = Number(adminSelDate.slice(5, 7)) - 1;
+
+    function toggleAdminCalendar() {
+      const p = document.getElementById('adminCalendarPanel');
+      p.classList.toggle('hidden');
+      if (!p.classList.contains('hidden')) renderAdminCalendar();
+    }
+
+    function shiftAdminCalMonth(delta) {
+      adminCalMonth += delta;
+      if (adminCalMonth < 0) { adminCalMonth = 11; adminCalYear -= 1; }
+      if (adminCalMonth > 11) { adminCalMonth = 0; adminCalYear += 1; }
+      renderAdminCalendar();
+    }
+
+    function shiftAdminDate(deltaDays) {
+      const dt = new Date(`${adminSelDate}T00:00:00`);
+      dt.setDate(dt.getDate() + deltaDays);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      window.location.href = `/admin?schedule_date=${encodeURIComponent(iso)}`;
+    }
+
+    function renderAdminCalendar() {
+      const monthNames = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+      document.getElementById('adminCalMonthTitle').textContent = `Tháng ${monthNames[adminCalMonth]} / ${adminCalYear}`;
+      const grid = document.getElementById('adminCalGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(adminCalYear, adminCalMonth, 1).getDay();
+      const offset = (firstDay + 6) % 7;
+      for (let i = 0; i < offset; i++) {
+        grid.appendChild(document.createElement('span'));
+      }
+      const daysInMonth = new Date(adminCalYear, adminCalMonth + 1, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${adminCalYear}-${monthNames[adminCalMonth]}-${String(d).padStart(2, '0')}`;
+        const isSel = iso === adminSelDate;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(d);
+        btn.className = 'h-8 rounded-lg font-mono text-xs font-bold transition ' + (
+          isSel ? 'bg-[#0F766E] text-white' : 'bg-[#F8FAFC] text-[#0F172A] hover:border hover:border-[#0F766E]'
+        );
+        btn.onclick = () => {
+          window.location.href = `/admin?schedule_date=${encodeURIComponent(iso)}`;
+        };
+        grid.appendChild(btn);
+      }
+    }
+
+    const tabLabels = {
+      'schedule': 'Lịch phòng',
+      'bookings': 'Đặt phòng',
+      'reconcile': 'Đối soát thanh toán',
+      'lost-items': 'Đồ bỏ quên',
+      'rooms': 'Phòng & Bảng giá',
+      'more': 'Thêm'
+    };
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab_' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.getElementById('desktopBreadcrumb').textContent = tabLabels[tab] || 'Lịch phòng';
+
+      document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.className = 'admin-nav-btn w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2.5 text-xs ' + (
+          active ? 'font-bold bg-[#ECFDF5] text-[#0F766E]' : 'font-medium text-[#475569] hover:bg-[#F8FAFC]'
+        );
+      });
+
+      const mobileKey = (tab === 'lost-items' || tab === 'rooms') ? 'more' : tab;
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === mobileKey;
+        btn.className = 'mnav-btn h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] ' + (
+          active ? 'bg-[#ECFDF5] text-[#0F766E] font-bold' : 'text-[#475569] font-medium'
+        );
+      });
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function filterBookingsTable() {
+      const q = (document.getElementById('bookingSearchInput').value || '').trim().toLowerCase();
+      const rm = document.getElementById('bookingRoomFilter').value;
+      document.querySelectorAll('.booking-filter-row, .booking-filter-card').forEach(el => {
+        const matchText = !q || el.dataset.search.includes(q);
+        const matchRoom = !rm || el.dataset.room === rm;
+        el.classList.toggle('hidden', !(matchText && matchRoom));
+      });
+    }
+
+    function showAlert(ok, msg) {
+      const box = document.getElementById('adminAlert');
+      box.classList.remove('hidden');
+      box.className = ok
+        ? 'rounded-xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E] p-3 text-xs font-semibold'
+        : 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3 text-xs font-semibold';
+      box.textContent = msg;
+    }
+
+    async function logoutAdmin() {
+      await fetch('/api/v1/auth/logout', { method: 'POST' });
+      window.location.href = '/auth';
+    }
+
+    async function confirmCheckin(id) {
+      const r = await fetch(`/api/v1/admin/bookings/${id}/confirm-checkin`, { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Lỗi check-in thủ công.');
+      window.location.reload();
+    }
+
+    async function markNoShow(id) {
+      const r = await fetch(`/api/v1/admin/bookings/${id}/mark-no-show`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ reason: 'Quá giờ nhận phòng không thấy khách đến' })
+      });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Không thể đánh dấu NO_SHOW.');
+      window.location.reload();
+    }
+
+    async function cancelBooking(id) {
+      const r = await fetch(`/api/v1/admin/bookings/${id}/cancel`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ is_owner_fault: false, reason: 'Quản lý hủy theo yêu cầu' })
+      });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Không thể hủy lượt đặt.');
+      window.location.reload();
+    }
+
+    async function resolveRecon(txnId) {
+      const r = await fetch(`/api/v1/admin/payments/${txnId}/reconcile`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ resolution_note: 'Đã đối soát sao kê ngân hàng' })
+      });
+      if (!r.ok) return showAlert(false, 'Không thể đối soát.');
+      window.location.reload();
+    }
+
+    const VI_LIFECYCLE = {{ vi_lifecycle | tojson }};
+    const VI_LOCK = {{ vi_lock | tojson }};
+    const VI_CLEAN = {{ vi_cleaning | tojson }};
+
+    function openBookingSheet(b) {
+      document.getElementById('sheetTitle').textContent = `Chi tiết đặt phòng · ${b.booking_code}`;
+      document.getElementById('sheetBody').innerHTML = `
+        <div class="grid grid-cols-1 gap-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3">
+          <div><span class="text-[#64748B]">Khách hàng:</span> <strong class="text-[#0F172A]">${b.guest_full_name} (${b.guest_phone})</strong></div>
+          <div><span class="text-[#64748B]">Phòng &amp; Giờ:</span> <strong class="font-mono text-[#0F172A]">${b.room_code} • ${b.check_in_at.slice(11,16)} → ${b.check_out_at.slice(11,16)}</strong></div>
+          <div><span class="text-[#64748B]">Trạng thái:</span> <strong class="text-[#0F766E]">${VI_LIFECYCLE[b.lifecycle_status] || b.lifecycle_status}</strong> • <span class="text-[#64748B]">Còn lại:</span> <strong>${b.remaining_payment_status_vi}</strong></div>
+          <div><span class="text-[#64748B]">Khóa:</span> <strong>${VI_LOCK[b.lock_sync_status] || b.lock_sync_status}</strong> • <span class="text-[#64748B]">Dọn phòng:</span> <strong>${VI_CLEAN[b.cleaning_status] || b.cleaning_status}</strong></div>
+        </div>
+      `;
+      const actions = document.getElementById('sheetActions');
+      actions.innerHTML = '';
+      if (b.can_manual_checkin) {
+        actions.innerHTML += `<button onclick="confirmCheckin('${b.id}')" class="w-full min-h-[44px] rounded-xl bg-[#0F766E] text-white text-sm font-bold">Check-in thủ công</button>`;
+      }
+      if (b.can_mark_no_show) {
+        actions.innerHTML += `<button onclick="markNoShow('${b.id}')" class="w-full min-h-[44px] rounded-xl bg-[#B45309] text-white text-sm font-bold">Khách không đến</button>`;
+      }
+      if (b.lifecycle_status === 'PENDING_DEPOSIT' || b.lifecycle_status === 'CONFIRMED') {
+        actions.innerHTML += `<button onclick="cancelBooking('${b.id}')" class="w-full min-h-[44px] rounded-xl border border-[#DC2626] text-[#DC2626] text-sm font-bold">Hủy lượt đặt</button>`;
+      }
+      document.getElementById('bookingSheetBackdrop').classList.remove('hidden');
+    }
+
+    function closeBookingSheet() {
+      document.getElementById('bookingSheetBackdrop').classList.add('hidden');
+    }
+
+    function openMaintModal() { document.getElementById('maintModal').classList.remove('hidden'); }
+    function closeMaintModal() { document.getElementById('maintModal').classList.add('hidden'); }
+    function showSegmentInfo(label) { showAlert(true, label); }
+
+    async function submitMaint(e) {
+      e.preventDefault();
+      const r = await fetch('/api/v1/admin/maintenance-blocks', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          room_id: document.getElementById('maintRoomId').value,
+          start_at: document.getElementById('maintStart').value + ':00+07:00',
+          end_at: document.getElementById('maintEnd').value + ':00+07:00',
+          reason: document.getElementById('maintReason').value,
+        })
+      });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Lỗi tạo lịch bảo trì.');
+      window.location.reload();
+    }
+
+    async function lostAction(reqId, action) {
+      const r = await fetch(`/api/v1/admin/lost-items/${reqId}/${action}`, { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Thao tác mã tạm thất bại.');
+      if (d.temp_pin) return showAlert(true, `Mã tạm (${d.request_code}): ${d.temp_pin}`);
+      if (d.new_temp_pin) return showAlert(true, `Mã tạm mới (${d.request_code}): ${d.new_temp_pin}`);
+      window.location.reload();
+    }
+
+    function openEditRoomModal(rm) {
+      document.getElementById('editRoomTitle').textContent = `Chỉnh sửa ${rm.code} — ${rm.name}`;
+      document.getElementById('editRoomId').value = rm.id;
+      document.getElementById('editRoomName').value = rm.name;
+      document.getElementById('editRoomDesc').value = rm.description || '';
+      document.getElementById('editRoomGuests').value = rm.max_guests || 2;
+      document.getElementById('editRoomExt').value = rm.extension_hourly_price_vnd || 120000;
+      const pp = rm.package_prices || {};
+      document.getElementById('editPrice3h').value = pp.HOURLY_3H || 400000;
+      document.getElementById('editPrice6h').value = pp.HOURLY_6H || 650000;
+      document.getElementById('editPrice12h').value = pp.HOURLY_12H || 950000;
+      document.getElementById('editPriceOvernight').value = pp.OVERNIGHT || 800000;
+      document.getElementById('editRoomModal').classList.remove('hidden');
+    }
+
+    function closeEditRoomModal() {
+      document.getElementById('editRoomModal').classList.add('hidden');
+    }
+
+    async function submitEditRoom(e) {
+      e.preventDefault();
+      const rid = document.getElementById('editRoomId').value;
+      const r = await fetch(`/api/v1/admin/rooms/${rid}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: document.getElementById('editRoomName').value,
+          description: document.getElementById('editRoomDesc').value,
+          max_guests: Number(document.getElementById('editRoomGuests').value),
+          extension_hourly_price_vnd: Number(document.getElementById('editRoomExt').value),
+          package_prices: {
+            HOURLY_3H: Number(document.getElementById('editPrice3h').value),
+            HOURLY_6H: Number(document.getElementById('editPrice6h').value),
+            HOURLY_12H: Number(document.getElementById('editPrice12h').value),
+            OVERNIGHT: Number(document.getElementById('editPriceOvernight').value),
+          }
+        })
+      });
+      const d = await r.json();
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Không thể cập nhật phòng.');
+      window.location.reload();
+    }
+
+    function openCreateRoomModal() {
+      document.getElementById('createRoomModal')?.classList.remove('hidden');
+      document.getElementById('createRoomCode')?.focus();
+    }
+
+    function closeCreateRoomModal() {
+      document.getElementById('createRoomModal')?.classList.add('hidden');
+    }
+
+    async function submitCreateRoom(e) {
+      e.preventDefault();
+      const r = await fetch('/api/v1/admin/rooms', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          code: document.getElementById('createRoomCode').value.trim().toUpperCase(),
+          name: document.getElementById('createRoomName').value.trim(),
+          description: document.getElementById('createRoomDesc').value.trim(),
+          max_guests: Number(document.getElementById('createRoomGuests').value),
+          extension_hourly_price_vnd: Number(document.getElementById('createRoomExt').value),
+          package_prices: {
+            HOURLY_3H: Number(document.getElementById('createPrice3h').value),
+            HOURLY_6H: Number(document.getElementById('createPrice6h').value),
+            HOURLY_12H: Number(document.getElementById('createPrice12h').value),
+            OVERNIGHT: Number(document.getElementById('createPriceOvernight').value),
+          }
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return showAlert(false, d.detail?.message_vi || 'Không thể tạo phòng mới.');
+      window.location.reload();
+    }
+  </script>
+</body>
+</html>

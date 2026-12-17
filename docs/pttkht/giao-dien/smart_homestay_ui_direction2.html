@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiết kế 5 Màn hình Chính Smart Homestay — Hướng 2 (Smart Urban Crisp)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-5 m-0">
+  <div class="max-w-5xl mx-auto space-y-5">
+
+    <!-- Top Design System Strip -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-md mb-1" style="background:#0F172A; color:#5EEAD4;">CHỐT HƯỚNG 2 • SMART URBAN CRISP</span>
+          <h1 class="text-base sm:text-lg font-bold text-[var(--foreground)]">Thiết kế 5 Màn hình Chính (Ưu tiên Điện thoại) — Smart Homestay</h1>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] font-mono"><span class="w-3 h-3 rounded-sm inline-block border border-black/10" style="background:#F4F6F9;"></span>#F4F6F9</span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] font-mono"><span class="w-3 h-3 rounded-sm inline-block" style="background:#0F766E;"></span>#0F766E</span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] font-mono"><span class="w-3 h-3 rounded-sm inline-block" style="background:#0F172A;"></span>#0F172A</span>
+          <span class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] font-mono"><span class="w-3 h-3 rounded-sm inline-block" style="background:#F59E0B;"></span>#F59E0B</span>
+        </div>
+      </div>
+
+      <!-- 5-Screen Tab Bar -->
+      <div class="flex overflow-x-auto whitespace-nowrap gap-1.5 pt-2 border-t border-[var(--card-border)]" id="screen-tabs">
+        <button onclick="switchScreen(1)" data-tab="1" class="scr-tab px-3 py-2 rounded-xl text-xs font-bold transition">1. Danh sách phòng</button>
+        <button onclick="switchScreen(2)" data-tab="2" class="scr-tab px-3 py-2 rounded-xl text-xs font-bold transition">2. Chi tiết & Chọn gói</button>
+        <button onclick="switchScreen(3)" data-tab="3" class="scr-tab px-3 py-2 rounded-xl text-xs font-bold transition">3. CCCD & Đặt cọc 50%</button>
+        <button onclick="switchScreen(4)" data-tab="4" class="scr-tab px-3 py-2 rounded-xl text-xs font-bold transition">4. Lượt đặt & Mã 6 số</button>
+        <button onclick="switchScreen(5)" data-tab="5" class="scr-tab px-3 py-2 rounded-xl text-xs font-bold transition">5. Quản lý lịch phòng</button>
+      </div>
+    </div>
+
+    <!-- Main Layout: Phone Prototype + Screen Spec Notes -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Mobile Phone Frame (380px viewport) -->
+      <div class="lg:col-span-6 flex justify-center">
+        <div class="w-full max-w-[385px] rounded-[36px] p-2.5 shadow-xl border-4" style="background:#0F172A; border-color:#1E293B;">
+          <div class="rounded-[26px] overflow-hidden" style="background:#F4F6F9; color:#0F172A; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;">
+
+            <!-- ================= SCREEN 1: DANH SÁCH PHÒNG ================= -->
+            <div id="screen-1" class="scr-pane">
+              <!-- Sticky Header -->
+              <div class="px-4 py-3 flex items-center justify-between border-b" style="background:#FFFFFF; border-color:#DCE3EC;">
+                <div>
+                  <div class="text-sm font-extrabold tracking-tight" style="color:#0F172A;">SMART HOMESTAY</div>
+                  <div class="text-xs" style="color:#475569;">Tự check-in bằng mã khóa 6 số</div>
+                </div>
+                <button class="px-2.5 py-1.5 rounded-lg text-xs font-bold border" style="background:#F8FAFC; border-color:#CBD5E1; color:#0F766E;">
+                  Gọi quản lý
+                </button>
+              </div>
+
+              <!-- Quick Package & Time Filter Card -->
+              <div class="p-3.5 space-y-3">
+                <div class="rounded-xl p-3 border space-y-2.5" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold" style="color:#0F172A;">Chọn gói & giờ nhận phòng</span>
+                    <select id="s1-hour" onchange="setHour(this.value)" class="font-mono text-xs font-semibold px-2 py-1 rounded-md border" style="background:#F8FAFC; border-color:#DCE3EC; color:#0F172A;">
+                      <option value="9">13/12 • 09:00</option>
+                      <option value="12" selected>13/12 • 12:00</option>
+                      <option value="18">13/12 • 18:00</option>
+                      <option value="21">13/12 • 21:00</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1">
+                    <button onclick="setPkg('3h')" data-pkg-btn="3h" class="py-1.5 rounded-lg text-xs font-bold border transition">3 giờ</button>
+                    <button onclick="setPkg('6h')" data-pkg-btn="6h" class="py-1.5 rounded-lg text-xs font-bold border transition">6 giờ</button>
+                    <button onclick="setPkg('12h')" data-pkg-btn="12h" class="py-1.5 rounded-lg text-xs font-bold border transition">12 giờ</button>
+                    <button onclick="setPkg('overnight')" data-pkg-btn="overnight" class="py-1.5 rounded-lg text-xs font-bold border transition">Qua đêm</button>
+                  </div>
+                  <!-- Timeline preview bar -->
+                  <div class="rounded-lg px-3 py-2 flex items-center justify-between text-xs font-mono" style="background:#0F172A; color:#F8FAFC;">
+                    <span>Nhận: <strong id="s1-in" style="color:#5EEAD4;">12:00 (13/12)</strong></span>
+                    <span style="color:#64748B;">→</span>
+                    <span>Trả: <strong id="s1-out">15:00 (13/12)</strong></span>
+                  </div>
+                </div>
+
+                <!-- Room Card 1 (Available) -->
+                <div class="rounded-xl overflow-hidden border shadow-sm" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="relative h-32" style="background:linear-gradient(135deg,#CBD5E1,#94A3B8);">
+                    <svg viewBox="0 0 360 140" class="w-full h-full block">
+                      <rect width="360" height="140" fill="#E2E8F0"/>
+                      <rect x="0" y="108" width="360" height="32" fill="#94A3B8"/>
+                      <rect x="215" y="14" width="120" height="82" rx="4" fill="#F0FDFA" stroke="#334155" stroke-width="3"/>
+                      <rect x="24" y="68" width="160" height="42" rx="4" fill="#1E293B"/>
+                      <rect x="30" y="60" width="148" height="28" rx="4" fill="#FFFFFF"/>
+                      <rect x="30" y="76" width="148" height="16" rx="3" fill="#0F766E"/>
+                    </svg>
+                    <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded text-xs font-bold" style="background:#0F172A; color:#5EEAD4;">● TRỐNG LỊCH • KHÓA SỐ</span>
+                    <span class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded text-xs font-semibold" style="background:rgba(15,23,42,0.8); color:#FFFFFF;">Tối đa 2 khách</span>
+                  </div>
+                  <div class="p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-sm" style="color:#0F172A;">P101 • Studio Smart Cinema</div>
+                        <div class="text-xs" style="color:#475569;">Máy chiếu 100" • Ban công • Bếp mini</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t text-xs" style="border-color:#F1F5F9;">
+                      <div>
+                        <div style="color:#475569;">Tổng <span class="pkg-name-lbl font-semibold">gói 3 giờ</span>: <strong id="s1-p1-total" class="font-mono" style="color:#0F172A;">400.000đ</strong></div>
+                        <div class="font-bold" style="color:#0F766E;">Cọc 50%: <span id="s1-p1-dep" class="font-mono">200.000đ</span></div>
+                      </div>
+                      <button onclick="switchScreen(2)" class="px-3 py-2 rounded-lg font-bold text-xs" style="background:#0F766E; color:#FFFFFF;">
+                        Chọn gói →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room Card 2 (Available) -->
+                <div class="rounded-xl p-3 border space-y-2" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2 py-0.5 rounded text-xs font-bold" style="background:#ECFDF5; color:#059669;">● TRỐNG LỊCH</span>
+                    <span class="text-xs font-mono" style="color:#475569;">Tối đa 4 khách</span>
+                  </div>
+                  <div class="font-bold text-sm" style="color:#0F172A;">P201 • Duplex Loft Thành Phố</div>
+                  <div class="text-xs" style="color:#475569;">2 giường đôi • Bồn tắm • Cửa sổ kính lớn</div>
+                  <div class="flex items-center justify-between pt-1.5 border-t text-xs" style="border-color:#F1F5F9;">
+                    <div>
+                      <div style="color:#475569;">Tổng <span class="pkg-name-lbl">gói 3 giờ</span>: <strong id="s1-p2-total" class="font-mono" style="color:#0F172A;">560.000đ</strong></div>
+                      <div class="font-bold" style="color:#0F766E;">Cọc 50%: <span id="s1-p2-dep" class="font-mono">280.000đ</span></div>
+                    </div>
+                    <button onclick="switchScreen(2)" class="px-3 py-2 rounded-lg font-bold text-xs border" style="border-color:#0F766E; color:#0F766E;">
+                      Xem chi tiết
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Room Card 3 (Occupied + 15m buffer) -->
+                <div class="rounded-xl p-3 border space-y-1.5 opacity-75" style="background:#F8FAFC; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="px-2 py-0.5 rounded font-bold" style="background:#FEF3C7; color:#D97706;">● BẬN ĐẾN 15:15 (gồm 15p đệm)</span>
+                    <span class="font-mono" style="color:#475569;">P102</span>
+                  </div>
+                  <div class="font-bold text-sm" style="color:#0F172A;">P102 • Minimalist Garden</div>
+                  <div class="text-xs" style="color:#475569;">Trống từ <strong class="font-mono">15:15</strong> hôm nay • Đổi giờ nhận để đặt phòng này</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 2: CHI TIẾT PHÒNG & CHỌN GÓI ================= -->
+            <div id="screen-2" class="scr-pane hidden">
+              <div class="px-3.5 py-2.5 flex items-center justify-between text-xs border-b" style="background:#FFFFFF; border-color:#DCE3EC;">
+                <button onclick="switchScreen(1)" class="font-bold" style="color:#0F172A;">← P101 • Studio Smart</button>
+                <button class="px-2.5 py-1 rounded-lg font-bold text-xs border" style="background:#F8FAFC; border-color:#CBD5E1; color:#0F766E;">
+                  Gọi quản lý
+                </button>
+              </div>
+
+              <div class="relative" style="aspect-ratio: 16/9;">
+                <svg viewBox="0 0 360 202" class="w-full h-full block">
+                  <rect width="360" height="202" fill="#CBD5E1"/>
+                  <polygon points="0,158 360,158 360,202 0,202" fill="#94A3B8"/>
+                  <rect x="215" y="18" width="125" height="115" rx="4" fill="#F0FDFA" stroke="#334155" stroke-width="4"/>
+                  <line x1="277" y1="18" x2="277" y2="133" stroke="#334155" stroke-width="3"/>
+                  <rect x="24" y="22" width="110" height="62" rx="4" fill="#0F172A" stroke="#475569" stroke-width="3"/>
+                  <circle cx="79" cy="53" r="10" fill="#0F766E"/>
+                  <rect x="24" y="112" width="166" height="48" rx="4" fill="#1E293B"/>
+                  <rect x="30" y="102" width="154" height="36" rx="5" fill="#FFFFFF"/>
+                  <rect x="30" y="122" width="154" height="20" rx="4" fill="#0F766E"/>
+                </svg>
+                <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-xs font-bold" style="background:#0F172A; color:#5EEAD4;">
+                  ● PHÒNG SẴN SÀNG | KHÓA SỐ 6 SỐ
+                </div>
+                <div class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded text-xs font-mono font-semibold" style="background:rgba(15,23,42,0.8); color:#FFFFFF;">1/6 ảnh</div>
+              </div>
+
+              <div class="p-3.5 space-y-2.5">
+                <div class="rounded-xl p-2.5 border space-y-2" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold" style="color:#0F172A;">1. Chọn gói & khung giờ</span>
+                    <span class="font-mono px-1.5 py-0.5 rounded" style="background:#F1F5F9; color:#475569;">Tối đa 2 khách</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1">
+                    <button onclick="setPkg('3h')" data-pkg-btn="3h" class="py-2 px-1 rounded-lg border text-center transition">
+                      <div class="text-xs font-bold">3 giờ</div>
+                      <div class="text-xs font-mono mt-0.5">400k</div>
+                    </button>
+                    <button onclick="setPkg('6h')" data-pkg-btn="6h" class="py-2 px-1 rounded-lg border text-center transition">
+                      <div class="text-xs font-bold">6 giờ</div>
+                      <div class="text-xs font-mono mt-0.5">650k</div>
+                    </button>
+                    <button onclick="setPkg('12h')" data-pkg-btn="12h" class="py-2 px-1 rounded-lg border text-center transition">
+                      <div class="text-xs font-bold">12 giờ</div>
+                      <div class="text-xs font-mono mt-0.5">950k</div>
+                    </button>
+                    <button onclick="setPkg('overnight')" data-pkg-btn="overnight" class="py-2 px-1 rounded-lg border text-center transition">
+                      <div class="text-xs font-bold">Qua đêm</div>
+                      <div class="text-xs font-mono mt-0.5">800k</div>
+                    </button>
+                  </div>
+
+                  <!-- Dark Timeline Bar -->
+                  <div class="rounded-lg p-2.5 flex items-center justify-between" style="background:#0F172A; color:#F8FAFC;">
+                    <div>
+                      <div class="text-xs" style="color:#94A3B8;">GIỜ NHẬN PHÒNG</div>
+                      <div id="s2-in" class="text-xs font-mono font-bold" style="color:#5EEAD4;">12:00 • 13/12</div>
+                    </div>
+                    <div class="text-xs font-mono px-1" style="color:#64748B;">━━▶</div>
+                    <div class="text-right">
+                      <div class="text-xs" style="color:#94A3B8;">GIỜ TRẢ PHÒNG</div>
+                      <div id="s2-out" class="text-xs font-mono font-bold" style="color:#FFFFFF;">15:00 • 13/12</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Price & 50% Deposit Card -->
+                <div class="rounded-xl p-2.5 border space-y-1.5 text-xs" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex justify-between items-center">
+                    <span style="color:#475569;">Tổng giá gói (chốt khi đặt cọc):</span>
+                    <span id="s2-total" class="font-mono font-bold text-sm" style="color:#0F172A;">400.000đ</span>
+                  </div>
+                  <div class="flex justify-between items-center p-1.5 rounded-lg" style="background:#ECFDF5;">
+                    <span class="font-bold" style="color:#0F766E;">Tiền cọc 50% để xác nhận đặt phòng:</span>
+                    <span id="s2-dep" class="font-mono font-bold text-sm" style="color:#0F766E;">200.000đ</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span style="color:#475569;">50% còn lại (thu sau khi mở cửa):</span>
+                    <span id="s2-rem" class="font-mono font-semibold" style="color:#475569;">200.000đ</span>
+                  </div>
+                  <div class="p-1.5 rounded-lg text-xs font-medium" style="background:#F8FAFC; color:#0F172A; border:1px solid #DCE3EC;">
+                    Mã dự kiến gửi <span id="s2-send" class="font-mono font-bold" style="color:#0F766E;">11:45</span> — mở được từ <span class="font-mono font-bold">12:00</span> nếu phòng sẵn sàng.
+                  </div>
+                </div>
+
+                <!-- Rules Version Snapshot Checkbox -->
+                <div class="rounded-xl p-2.5 border text-xs space-y-1.5" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">2. Nội quy & Hoàn hủy (Phiên bản v1.2)</span>
+                    <span class="font-semibold" style="color:#0F766E;">Xem đủ</span>
+                  </div>
+                  <p class="text-xs leading-snug" style="color:#475569;">Không hút thuốc • Tối đa 2 khách • Chính sách hoàn cọc: <strong>từ 24h trở lên hoàn 100%</strong>; <strong>12h đến dưới 24h hoàn 50%</strong>; <strong>dưới 12h và NO_SHOW không hoàn</strong>.</p>
+                  <label class="flex items-center gap-2 pt-0.5 font-semibold cursor-pointer" style="color:#0F172A;">
+                    <input id="s2-rule-chk" type="checkbox" checked class="rounded" style="accent-color:#0F766E;" />
+                    <span>Tôi đã đọc & xác nhận nội quy v1.2</span>
+                  </label>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <div>
+                    <div class="text-xs" style="color:#475569;">Cọc 50% ngay</div>
+                    <div id="s2-cta-dep" class="text-sm font-mono font-bold" style="color:#0F766E;">200.000đ</div>
+                  </div>
+                  <button onclick="switchScreen(3)" class="flex-1 py-2.5 px-3 rounded-xl font-bold text-xs text-center shadow-sm" style="background:#0F766E; color:#FFFFFF;">
+                    Kiểm tra tuổi CCCD & Đặt cọc →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 3: XÁC MINH CCCD & ĐẶT CỌC ================= -->
+            <div id="screen-3" class="scr-pane hidden">
+              <div class="px-3.5 py-2.5 flex items-center justify-between text-xs border-b" style="background:#FFFFFF; border-color:#DCE3EC;">
+                <button onclick="switchScreen(2)" class="font-bold" style="color:#0F172A;">← Quay lại chi tiết</button>
+                <span class="px-2 py-0.5 rounded font-mono font-bold text-xs" style="background:#F1F5F9; color:#475569;">Đồng hồ 10p bật khi bấm cọc</span>
+              </div>
+
+              <div class="p-3.5 space-y-3">
+                <!-- Guest Contact -->
+                <div class="rounded-xl p-3 border space-y-2 text-xs" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="font-bold" style="color:#0F172A;">1. Thông tin khách đứng tên</div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2 rounded-lg border" style="background:#F8FAFC; border-color:#DCE3EC;">
+                      <div style="color:#475569;">Họ tên</div>
+                      <div class="font-semibold" style="color:#0F172A;">Nguyễn Văn Minh</div>
+                    </div>
+                    <div class="p-2 rounded-lg border" style="background:#F8FAFC; border-color:#DCE3EC;">
+                      <div style="color:#475569;">Số điện thoại</div>
+                      <div class="font-mono font-semibold" style="color:#0F172A;">0987 654 321</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- CCCD Age Check Box -->
+                <div class="rounded-xl p-3 border space-y-2.5 text-xs" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">2. Đọc ngày sinh trên CCCD (18+)</span>
+                    <span class="px-1.5 py-0.5 rounded text-xs font-semibold" style="background:#F1F5F9; color:#475569;">Không lưu ảnh</span>
+                  </div>
+
+                  <button class="w-full py-2 rounded-lg font-bold text-xs border" style="background:#F8FAFC; border-color:#0F766E; color:#0F766E;">📷 Quét CCCD (Thao tác duy nhất trên web thật)</button>
+
+                  <!-- Interactive state switcher for reviewer (Sandbox simulation only) -->
+                  <div class="p-2 rounded-lg border border-dashed space-y-1.5" style="background:#FFFBEB; border-color:#D97706;">
+                    <div class="text-xs font-extrabold uppercase" style="color:#92400E;">🧪 Chế độ mô phỏng (/sandbox — Không có trên web thật)</div>
+                    <div class="flex gap-1">
+                      <button onclick="setCccdState('ok')" id="cccd-btn-ok" class="flex-1 py-1 rounded text-xs font-semibold border">Đủ 18+</button>
+                      <button onclick="setCccdState('blur')" id="cccd-btn-blur" class="flex-1 py-1 rounded text-xs font-semibold border">Ảnh mờ</button>
+                      <button onclick="setCccdState('under')" id="cccd-btn-under" class="flex-1 py-1 rounded text-xs font-semibold border">Dưới 18</button>
+                    </div>
+                  </div>
+
+                  <div id="cccd-status-box" class="rounded-lg p-2.5 border space-y-1" style="background:#ECFDF5; border-color:#A7F3D0; color:#065F46;">
+                    <div class="font-bold">✓ Đã xác minh: Khách đủ 18 tuổi trở lên</div>
+                    <div class="text-xs">Ảnh CCCD chỉ đọc trên bộ nhớ RAM và đã được xóa ngay.</div>
+                  </div>
+                </div>
+
+                <!-- Locked Price & 50% Deposit Payment -->
+                <div id="deposit-panel" class="rounded-xl p-3 border space-y-2.5 text-xs" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">3. Thanh toán cọc 50% (Giữ phòng 10p)</span>
+                    <span class="font-mono font-bold" style="color:#0F766E;">P101</span>
+                  </div>
+
+                  <div class="rounded-lg p-2.5 space-y-1 font-mono text-xs" style="background:#0F172A; color:#F8FAFC;">
+                    <div class="flex justify-between"><span style="color:#94A3B8;">Khung giờ:</span><span id="s3-range" style="color:#5EEAD4;">12:00 → 15:00 (13/12)</span></div>
+                    <div class="flex justify-between"><span style="color:#94A3B8;">Tổng giá đã chốt:</span><span id="s3-total">400.000đ</span></div>
+                    <div class="flex justify-between font-bold" style="color:#F59E0B;"><span>Cọc 50% thanh toán ngay:</span><span id="s3-dep">200.000đ</span></div>
+                  </div>
+
+                  <div class="text-xs leading-snug" style="color:#475569;">
+                    Đã chốt <strong>Nội quy v1.2</strong>. Sau khi nhận cọc, mã cửa 6 số sẽ gửi trước giờ nhận 15 phút (khoản 50% còn lại chỉ thu sau khi mở cửa check-in).
+                  </div>
+
+                  <button id="s3-pay-btn" onclick="switchScreen(4)" class="w-full py-3 rounded-xl font-bold text-xs shadow-sm transition" style="background:#0F766E; color:#FFFFFF;">
+                    Xác nhận Thanh toán Cọc 200.000đ →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 4: TRANG LƯỢT ĐẶT & MÃ CHECK-IN 6 SỐ ================= -->
+            <div id="screen-4" class="scr-pane hidden">
+              <div class="px-3.5 py-2.5 flex items-center justify-between text-xs border-b" style="background:#FFFFFF; border-color:#DCE3EC;">
+                <div>
+                  <div class="font-mono font-bold" style="color:#0F172A;">#SH-261213 • P101</div>
+                  <div class="text-xs" style="color:#475569;">12:00 – 15:00 • 13/12/2026</div>
+                </div>
+                <button class="px-2.5 py-1.5 rounded-lg font-bold text-xs border" style="background:#F8FAFC; border-color:#CBD5E1; color:#0F766E;">
+                  Gọi quản lý
+                </button>
+              </div>
+
+              <div class="p-3.5 space-y-2.5">
+                <!-- Interactive 3-Milestone Switcher (Sandbox simulation only) -->
+                <div class="rounded-xl p-2 border border-dashed space-y-1.5" style="background:#FFFBEB; border-color:#D97706;">
+                  <div class="text-xs font-extrabold uppercase" style="color:#92400E;">🧪 Chế độ mô phỏng — Tua mốc nghiệm thu (/sandbox):</div>
+                  <div class="grid grid-cols-4 gap-1 text-xs font-mono">
+                    <button onclick="setMilestone('1145')" id="ms-1145" class="py-1.5 rounded-lg font-bold border">11:45</button>
+                    <button onclick="setMilestone('1200')" id="ms-1200" class="py-1.5 rounded-lg font-bold border">12:00</button>
+                    <button onclick="setMilestone('1203')" id="ms-1203" class="py-1.5 rounded-lg font-bold border">12:03</button>
+                    <button onclick="setMilestone('paid')" id="ms-paid" class="py-1.5 rounded-lg font-bold border">Đã trả đủ</button>
+                  </div>
+                </div>
+
+                <!-- Prominent 6-Digit Smart Lock PIN Box -->
+                <div class="rounded-2xl p-3.5 space-y-2.5" style="background:#0F172A; color:#F8FAFC;">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold" style="color:#94A3B8;">MÃ CỬA MINH HỌA (P101)</span>
+                    <span id="s4-lock-badge" class="px-2 py-0.5 rounded font-mono font-bold text-xs" style="background:#1E293B; color:#F59E0B;">SYNCED • CHỜ 12:00</span>
+                  </div>
+                  <div class="grid grid-cols-6 gap-1.5 py-1">
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">4</div>
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">8</div>
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">2</div>
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">9</div>
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">1</div>
+                    <div class="py-2.5 rounded-lg text-center font-mono text-lg font-extrabold border" style="background:#1E293B; border-color:#334155; color:#5EEAD4;">5</div>
+                  </div>
+                  <div id="s4-pin-note" class="text-xs leading-snug" style="color:#CBD5E1;">
+                    Đã gửi mã lúc 11:45 (sau khi nhận cọc 50%). Mã sẽ mở được cửa từ <strong>12:00</strong> khi phòng Sẵn sàng và tự hết hạn lúc <strong>15:15</strong>.
+                  </div>
+                </div>
+
+                <!-- Payment & Check-in Status Card -->
+                <div class="rounded-xl p-3 border space-y-2 text-xs" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">Thanh toán & Nhận phòng</span>
+                    <span id="s4-pay-badge" class="px-2 py-0.5 rounded font-bold text-xs" style="background:#ECFDF5; color:#059669;">ĐÃ CỌC 50%</span>
+                  </div>
+                  <div class="flex justify-between"><span style="color:#475569;">Đã thanh toán:</span><span id="s4-paid-amt" class="font-mono font-bold" style="color:#059669;">200.000đ</span></div>
+                  <div class="flex justify-between"><span style="color:#475569;">Số tiền còn lại:</span><span id="s4-rem-amt" class="font-mono font-bold" style="color:#0F172A;">200.000đ</span></div>
+                  <div id="s4-rem-explain" class="text-xs pt-1 border-t" style="border-color:#F1F5F9; color:#475569;">
+                    Chưa phát sinh yêu cầu thu 50% còn lại (chỉ yêu cầu sau khi bạn mở cửa nhận phòng lần đầu).
+                  </div>
+                  <button id="s4-pay-rem-btn" onclick="setMilestone('paid')" class="hidden w-full py-2.5 rounded-xl font-bold text-xs shadow-sm" style="background:#0F766E; color:#FFFFFF;">
+                    Thanh toán 50% còn lại (200.000đ) →
+                  </button>
+                </div>
+
+                <!-- Guest Quick Actions & Support -->
+                <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
+                  <button class="py-2 px-2.5 rounded-xl border text-center" style="background:#FFFFFF; border-color:#DCE3EC; color:#0F172A;">+ Gia hạn giờ ở</button>
+                  <button class="py-2 px-2.5 rounded-xl border text-center" style="background:#FFFFFF; border-color:#DCE3EC; color:#0F172A;">Đổi lịch / Hủy</button>
+                  <button class="py-2 px-2.5 rounded-xl border text-center" style="background:#FEF2F2; border-color:#FECACA; color:#DC2626;">Không mở được cửa</button>
+                  <button class="py-2 px-2.5 rounded-xl border text-center" style="background:#FFFFFF; border-color:#DCE3EC; color:#0F766E;">Báo bỏ quên đồ</button>
+                </div>
+                <div class="text-center text-xs" style="color:#475569;">Xem lại <span class="underline font-semibold" style="color:#0F766E;">Nội quy v1.2 đã xác nhận</span> • SĐT hỗ trợ: 0901 234 567</div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 5: TRANG QUẢN LÝ LỊCH PHÒNG ================= -->
+            <div id="screen-5" class="scr-pane hidden">
+              <div class="px-3.5 py-2.5 flex items-center justify-between text-xs" style="background:#0F172A; color:#FFFFFF;">
+                <div>
+                  <div class="font-bold">QUẢN LÝ HOMESTAY</div>
+                  <div class="text-xs font-mono" style="color:#94A3B8;">13/12/2026 • SĐT: 0901.234.567</div>
+                </div>
+                <button class="px-2 py-1 rounded text-xs font-bold" style="background:#0F766E; color:#FFFFFF;">+ Bảo trì</button>
+              </div>
+
+              <div class="p-3 space-y-2.5 text-xs">
+                <!-- Visual Hourly Timeline Card -->
+                <div class="rounded-xl p-2.5 border space-y-2" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">Lịch phòng theo giờ (kèm 15p đệm)</span>
+                    <span class="font-mono text-xs" style="color:#475569;">08h ── 24h</span>
+                  </div>
+
+                  <!-- P101 row -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between font-semibold">
+                      <span>P101 • Studio</span>
+                      <span class="px-1.5 rounded text-xs font-bold" style="background:#DBEAFE; color:#1D4ED8;">ĐANG Ở</span>
+                    </div>
+                    <div class="h-6 rounded-md flex overflow-hidden font-mono text-xs" style="background:#F1F5F9;">
+                      <div class="w-1/5"></div>
+                      <div class="w-2/5 flex items-center justify-center font-bold" style="background:#0F766E; color:#FFFFFF;">12:00–15:15</div>
+                      <div class="w-1/12"></div>
+                      <div class="w-1/4 flex items-center justify-center font-bold" style="background:#F59E0B; color:#FFFFFF;">16:00 Mã tạm</div>
+                    </div>
+                  </div>
+
+                  <!-- P102 row -->
+                  <div class="space-y-1 pt-1">
+                    <div class="flex justify-between font-semibold">
+                      <span>P102 • Garden</span>
+                      <span class="px-1.5 rounded text-xs font-bold" style="background:#FEF3C7; color:#D97706;">CHỜ DỌN</span>
+                    </div>
+                    <div class="p-1.5 rounded border text-xs flex items-center justify-between" style="background:#FFFBEB; border-color:#FDE68A; color:#92400E;">
+                      <span>Mã cũ hết hạn 12:15 • Chờ xác nhận dọn</span>
+                      <button class="px-2 py-0.5 rounded font-bold" style="background:#059669; color:#FFFFFF;">Đã dọn</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 6-Status Booking Card -->
+                <div class="rounded-xl p-2.5 border space-y-2" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono font-bold" style="color:#0F172A;">#SH-261213 (P101 • 12:00–15:00)</span>
+                    <span class="px-1.5 py-0.5 rounded font-bold" style="background:#FEF3C7; color:#D97706;">CHỜ THANH TOÁN</span>
+                  </div>
+                  <div class="grid grid-cols-3 gap-1 text-xs">
+                    <div class="p-1.5 rounded text-center" style="background:#ECFDF5; color:#065F46;">1. Tuổi: <strong>18+</strong></div>
+                    <div class="p-1.5 rounded text-center" style="background:#ECFDF5; color:#065F46;">2. Cọc: <strong>200k</strong></div>
+                    <div class="p-1.5 rounded text-center" style="background:#FEF3C7; color:#92400E;">3. Đủ: <strong>Chờ 200k</strong></div>
+                    <div class="p-1.5 rounded text-center" style="background:#ECFDF5; color:#065F46;">4. Khóa: <strong>ACTIVE</strong></div>
+                    <div class="p-1.5 rounded text-center" style="background:#ECFDF5; color:#065F46;">5. Mã: <strong>11:45</strong></div>
+                    <div class="p-1.5 rounded text-center" style="background:#F1F5F9; color:#475569;">6. Dọn: <strong>Chờ trả</strong></div>
+                  </div>
+                  <div class="p-1.5 rounded text-xs" style="background:#F1F5F9; color:#475569;">
+                    Đã check-in lúc 12:03 → <strong>Ẩn/khóa Check-in thủ công &amp; Khách không đến</strong>.
+                  </div>
+                </div>
+
+                <!-- Lost Item Temp Code RBAC Card -->
+                <div class="rounded-xl p-2.5 border space-y-2" style="background:#FFFFFF; border-color:#DCE3EC;">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold" style="color:#0F172A;">Lấy đồ bỏ quên • #LR-018 (P101)</span>
+                    <span class="font-mono text-xs px-1.5 py-0.5 rounded" style="background:#ECFDF5; color:#059669;">16:00–16:10</span>
+                  </div>
+                  <div class="text-xs" style="color:#475569;">Khách: Nguyễn Văn A (đã đối chiếu) • Quên sạc điện thoại • Khóa đã đồng bộ mã tạm.</div>
+                  <div id="temp-pin-reveal" class="hidden rounded-lg p-2 font-mono font-bold text-center" style="background:#0F172A; color:#5EEAD4;">
+                    Mã tạm 6 số: 7 3 9 1 0 4 (Đã ghi nhật ký ẩn PIN)
+                  </div>
+                  <div class="grid grid-cols-3 gap-1 font-bold">
+                    <button onclick="document.getElementById('temp-pin-reveal').classList.toggle('hidden')" class="py-1.5 rounded-lg" style="background:#0F172A; color:#5EEAD4;">Xem mã</button>
+                    <button class="py-1.5 rounded-lg border" style="border-color:#CBD5E1; color:#0F172A;">Đặt lại mã</button>
+                    <button class="py-1.5 rounded-lg" style="background:#DC2626; color:#FFFFFF;">Hoàn tất</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Design Specifications & UX Decisions for the Active Screen -->
+      <div class="lg:col-span-6 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div id="spec-title" class="text-base font-bold text-[var(--foreground)]">Chi tiết Thiết kế Màn hình</div>
+          <div id="spec-body" class="text-xs sm:text-sm text-[var(--muted-foreground)] space-y-2.5 leading-relaxed"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs">
+          <div class="font-bold text-sm text-[var(--foreground)]">Hệ thống Quy chuẩn Giao diện (Design Tokens — Hướng 2)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[var(--muted-foreground)]">
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+              <strong class="text-[var(--foreground)] block mb-0.5">Typography Tiếng Việt</strong>
+              Tiêu đề: <code>Plus Jakarta Sans</code> (700)<br/>
+              Nội dung: <code>Inter</code> (400/600)<br/>
+              Giờ, Giá & Mã 6 số: <code>JetBrains Mono</code>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--card-border)]">
+              <strong class="text-[var(--foreground)] block mb-0.5">Chuẩn Màn hình Di động</strong>
+              Tối ưu khung dọc <code>360px – 430px</code>, vùng bấm tối thiểu <code>44px</code>, không cuộn ngang, thanh hành động chính nằm đúng tầm ngón cái.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const PKGS = {
+      '3h': { name: 'gói 3 giờ', hours: 3, p1: 400000, p2: 560000 },
+      '6h': { name: 'gói 6 giờ', hours: 6, p1: 650000, p2: 880000 },
+      '12h': { name: 'gói 12 giờ', hours: 12, p1: 950000, p2: 1280000 },
+      'overnight': { name: 'gói Qua đêm', hours: 13, p1: 800000, p2: 1100000 }
+    };
+
+    const SPECS = {
+      1: {
+        title: 'Màn hình 1: Danh sách phòng (Tra cứu & So sánh nhanh)',
+        items: [
+          '<strong>Thanh chọn gói & giờ nhận ghim ngay đầu trang:</strong> Khách bấm đổi giữa <code>3 giờ</code>, <code>6 giờ</code>, <code>12 giờ</code> và <code>Qua đêm</code> sẽ thấy ngay thanh Timeline nền tối <code>#0F172A</code> cập nhật Giờ nhận → Giờ trả (gói Qua đêm tự khóa <code>22:00 → 11:00 hôm sau</code>).',
+          '<strong>Minh bạch giá & tiền cọc 50% trên từng thẻ phòng:</strong> Hiển thị song song Tổng giá gói và số tiền <strong>Cọc 50%</strong> bằng font <code>JetBrains Mono</code>.',
+          '<strong>Phản ánh đúng 15 phút đệm bàn giao:</strong> Các phòng đang có khách hiển thị rõ mốc trống tiếp theo đã cộng 15 phút đệm (ví dụ trả phòng 15:00 → báo bận đến <code>15:15</code>).'
+        ]
+      },
+      2: {
+        title: 'Màn hình 2: Chi tiết phòng và Chọn gói',
+        items: [
+          '<strong>Khối Timeline & Tách tiền 3 dòng rõ ràng:</strong> Hiển thị nổi bật Giờ nhận phòng, Giờ trả phòng, Tổng giá gói (chốt giá khi bắt đầu cọc), <strong>Tiền cọc 50% để xác nhận đặt phòng</strong>, dòng riêng báo giờ dự kiến gửi mã (<code>11:45</code> — mở từ <code>12:00</code> nếu phòng sẵn sàng) và 50% còn lại (chỉ thu sau khi mở cửa).',
+          '<strong>Chốt phiên bản nội quy bất biến:</strong> Hiển thị mã phiên bản (<code>v1.2</code>), mốc giờ gửi mã 6 số (trước 15 phút) và bắt buộc đánh dấu đồng ý trước khi sang bước kiểm tra tuổi.',
+          '<strong>Nút Gọi quản lý cố định ở thanh đỉnh:</strong> Kết nối trực tiếp tới <code>support_phone</code> của cơ sở homestay.'
+        ]
+      },
+      3: {
+        title: 'Màn hình 3: Xác minh CCCD (18+) và Đặt cọc 50%',
+        items: [
+          '<strong>Đọc ngày sinh trên CCCD thuần trong RAM:</strong> Hiển thị cam kết không lưu ảnh CCCD. Hãy bấm thử 3 nút mô phỏng (<em>Đủ 18+</em>, <em>Ảnh mờ</em>, <em>Dưới 18</em>) trên màn hình điện thoại để xem phản hồi khóa nút thanh toán khi ảnh mờ hoặc dừng lượt đặt khi chưa đủ 18 tuổi.',
+          '<strong>Đồng hồ đếm ngược giữ phòng 10 phút:</strong> Huy hiệu màu hổ phách <code>#F59E0B</code> ở góc phải trên giúp khách biết rõ thời hạn giữ chỗ chống đặt trùng.'
+        ]
+      },
+      4: {
+        title: 'Màn hình 4: Trang lượt đặt & Mã check-in 6 chữ số',
+        items: [
+          '<strong>Trải nghiệm đủ 3 mốc nghiệm thu (Bấm thử 11:45 / 12:00 / 12:03 trên điện thoại):</strong>',
+          '• <code>11:45</code>: Đã nhận cọc 50% & khóa đồng bộ → hiển thị 6 ô số mã cửa lớn dễ đọc, chưa mở được cửa và chưa hiện nút trả 50% còn lại.',
+          '• <code>12:00</code>: Phòng Sẵn sàng → mã chuyển sang <code>ACTIVATED</code> (cửa đã có thể mở), nhưng vì khách chưa mở cửa nên vẫn chưa phát sinh khoản 50% còn lại.',
+          '• <code>12:03</code>: Khách mở cửa lần đầu → ghi nhận <code>ĐÃ CHECK-IN</code>, đổi nhãn sang <code>CHỜ THANH TOÁN</code> và mới bật nút <strong>Thanh toán 50% còn lại</strong> (mã vẫn mở cửa bình thường tới <code>15:15</code>).'
+        ]
+      },
+      5: {
+        title: 'Màn hình 5: Trang quản lý lịch phòng & Mã tạm (RBAC)',
+        items: [
+          '<strong>Lưới lịch theo giờ trên di động:</strong> Tách màu trực quan giữa lượt đang ở (+15 phút đệm), phòng <code>CHỜ DỌN</code> (chỉ sang Sẵn sàng khi mã cũ hết hạn + đã bấm Đã dọn) và khung giờ mã tạm lấy đồ bỏ quên (<code>16:00–16:10</code>).',
+          '<strong>6 ô trạng thái vận hành lượt đặt:</strong> Với lượt P101 đã <code>Đang ở / Chờ thanh toán</code>, hệ thống tự động ẩn/khóa cả <em>Check-in thủ công</em> lẫn <em>Khách không đến</em> (chỉ mở khi thỏa điều kiện hợp lệ).',
+          '<strong>Phân quyền mã tạm lấy đồ bỏ quên:</strong> Bấm thử nút <em>Xem mã</em> để thấy cơ chế chỉ hiển thị cho quản lý có quyền sau khi khóa đã đồng bộ và ghi nhật ký không chứa số PIN.'
+        ]
+      }
+    };
+
+    let activeScreen = 2;
+    let pkg = '3h';
+    let hour = 12;
+
+    function vnd(n) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+    }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function updatePricingAndTime() {
+      const p = PKGS[pkg];
+      let inStr, outStr, sendStr;
+      if (pkg === 'overnight') {
+        inStr = '22:00 • 13/12';
+        outStr = '11:00 • 14/12';
+        sendStr = '21:45';
+      } else {
+        const endH = hour + p.hours;
+        const outDay = endH >= 24 ? '14/12' : '13/12';
+        inStr = pad(hour) + ':00 • 13/12';
+        outStr = pad(endH % 24) + ':00 • ' + outDay;
+        sendStr = pad((hour - 1 + 24) % 24) + ':45';
+      }
+
+      document.querySelectorAll('[data-pkg-btn]').forEach(b => {
+        const on = b.getAttribute('data-pkg-btn') === pkg;
+        b.style.background = on ? '#0F766E' : '#F8FAFC';
+        b.style.color = on ? '#FFFFFF' : '#0F172A';
+        b.style.borderColor = on ? '#0F766E' : '#DCE3EC';
+      });
+
+      document.querySelectorAll('.pkg-name-lbl').forEach(el => { el.textContent = p.name; });
+      document.getElementById('s1-in').textContent = inStr;
+      document.getElementById('s1-out').textContent = outStr;
+      document.getElementById('s1-p1-total').textContent = vnd(p.p1);
+      document.getElementById('s1-p1-dep').textContent = vnd(p.p1 / 2);
+      document.getElementById('s1-p2-total').textContent = vnd(p.p2);
+      document.getElementById('s1-p2-dep').textContent = vnd(p.p2 / 2);
+
+      document.getElementById('s2-in').textContent = inStr;
+      document.getElementById('s2-out').textContent = outStr;
+      document.getElementById('s2-total').textContent = vnd(p.p1);
+      document.getElementById('s2-dep').textContent = vnd(p.p1 / 2);
+      document.getElementById('s2-rem').textContent = vnd(p.p1 / 2);
+      document.getElementById('s2-send').textContent = sendStr;
+      document.getElementById('s2-cta-dep').textContent = vnd(p.p1 / 2);
+
+      document.getElementById('s3-range').textContent = inStr + ' → ' + outStr;
+      document.getElementById('s3-total').textContent = vnd(p.p1);
+      document.getElementById('s3-dep').textContent = vnd(p.p1 / 2);
+      document.getElementById('s3-pay-btn').textContent = 'Xác nhận Thanh toán Cọc ' + vnd(p.p1 / 2) + ' →';
+    }
+
+    function setPkg(k) { pkg = k; updatePricingAndTime(); }
+    function setHour(h) { hour = parseInt(h, 10); updatePricingAndTime(); }
+
+    function setCccdState(st) {
+      const box = document.getElementById('cccd-status-box');
+      const btn = document.getElementById('s3-pay-btn');
+      ['ok', 'blur', 'under'].forEach(k => {
+        const b = document.getElementById('cccd-btn-' + k);
+        const on = k === st;
+        b.style.background = on ? '#0F172A' : '#F8FAFC';
+        b.style.color = on ? '#FFFFFF' : '#475569';
+        b.style.borderColor = on ? '#0F172A' : '#DCE3EC';
+      });
+      if (st === 'ok') {
+        box.style.background = '#ECFDF5'; box.style.borderColor = '#A7F3D0'; box.style.color = '#065F46';
+        box.innerHTML = '<div class="font-bold">✓ Đã xác minh: Khách đủ 18 tuổi trở lên</div><div class="text-xs">Ảnh CCCD chỉ đọc trên bộ nhớ RAM và đã được xóa ngay.</div>';
+        btn.disabled = false; btn.style.opacity = '1';
+      } else if (st === 'blur') {
+        box.style.background = '#FFFBEB'; box.style.borderColor = '#FDE68A'; box.style.color = '#92400E';
+        box.innerHTML = '<div class="font-bold">⚠ Chưa xác minh: Ảnh mờ, không đọc được ngày sinh</div><div class="text-xs">Vui lòng chụp lại rõ nét mặt trước CCCD để mở bước thanh toán.</div>';
+        btn.disabled = true; btn.style.opacity = '0.45';
+      } else {
+        box.style.background = '#FEF2F2'; box.style.borderColor = '#FECACA'; box.style.color = '#991B1B';
+        box.innerHTML = '<div class="font-bold">✕ Dừng lượt đặt: Khách chưa đủ 18 tuổi</div><div class="text-xs">Theo quy định lưu trú, lượt đặt đã được dừng và không thu tiền cọc.</div>';
+        btn.disabled = true; btn.style.opacity = '0.45';
+      }
+    }
+
+    function setMilestone(m) {
+      ['1145', '1200', '1203', 'paid'].forEach(k => {
+        const b = document.getElementById('ms-' + k);
+        const on = k === m;
+        b.style.background = on ? '#0F172A' : '#F8FAFC';
+        b.style.color = on ? '#5EEAD4' : '#0F172A';
+        b.style.borderColor = on ? '#0F172A' : '#DCE3EC';
+      });
+      const lockBadge = document.getElementById('s4-lock-badge');
+      const pinNote = document.getElementById('s4-pin-note');
+      const payBadge = document.getElementById('s4-pay-badge');
+      const paidAmt = document.getElementById('s4-paid-amt');
+      const remAmt = document.getElementById('s4-rem-amt');
+      const explain = document.getElementById('s4-rem-explain');
+      const payBtn = document.getElementById('s4-pay-rem-btn');
+
+      if (m === '1145') {
+        lockBadge.textContent = 'SYNCED • CHỜ 12:00';
+        lockBadge.style.color = '#F59E0B';
+        pinNote.innerHTML = 'Mốc <strong>11:45</strong>: Đã gửi mã sau khi nhận cọc 50%. Mã chưa mở được cửa cho tới <strong>12:00</strong> khi phòng Sẵn sàng.';
+        payBadge.textContent = 'ĐÃ CỌC 50%';
+        payBadge.style.background = '#ECFDF5'; payBadge.style.color = '#059669';
+        paidAmt.textContent = '200.000đ'; remAmt.textContent = '200.000đ';
+        explain.textContent = 'Chưa phát sinh khoản thu 50% còn lại (chỉ yêu cầu sau khi mở cửa lần đầu).';
+        payBtn.classList.add('hidden');
+      } else if (m === '1200') {
+        lockBadge.textContent = 'ACTIVATED • MỞ ĐƯỢC CỬA';
+        lockBadge.style.color = '#5EEAD4';
+        pinNote.innerHTML = 'Mốc <strong>12:00</strong>: Phòng Sẵn sàng, mã đã kích hoạt mở cửa! Bạn chưa mở cửa nên chưa ghi nhận check-in.';
+        payBadge.textContent = 'ĐÃ CỌC 50% • CHƯA CHECK-IN';
+        payBadge.style.background = '#EFF6FF'; payBadge.style.color = '#1D4ED8';
+        paidAmt.textContent = '200.000đ'; remAmt.textContent = '200.000đ';
+        explain.textContent = 'Đã đến 12:00 nhưng chưa mở cửa lần đầu → chưa hiện nút thu 50% còn lại.';
+        payBtn.classList.add('hidden');
+      } else if (m === '1203') {
+        lockBadge.textContent = 'ĐÃ CHECK-IN LÚC 12:03';
+        lockBadge.style.color = '#5EEAD4';
+        pinNote.innerHTML = 'Mốc <strong>12:03</strong>: Đã mở cửa lần đầu thành công! Mã vẫn tiếp tục dùng bình thường đến hết <strong>15:15</strong>.';
+        payBadge.textContent = 'CHỜ THANH TOÁN';
+        payBadge.style.background = '#FEF3C7'; payBadge.style.color = '#D97706';
+        paidAmt.textContent = '200.000đ'; remAmt.textContent = '200.000đ';
+        explain.textContent = 'Đã phát sinh yêu cầu thanh toán 50% còn lại (duy nhất 1 lần dù mở cửa nhiều lần).';
+        payBtn.classList.remove('hidden');
+      } else {
+        lockBadge.textContent = 'ACTIVATED • HẾT HẠN 15:15';
+        lockBadge.style.color = '#5EEAD4';
+        pinNote.innerHTML = 'Mã cửa đang hoạt động bình thường cho phòng P101 tới đúng <strong>15:15</strong>.';
+        payBadge.textContent = 'ĐÃ THANH TOÁN ĐỦ 100%';
+        payBadge.style.background = '#ECFDF5'; payBadge.style.color = '#059669';
+        paidAmt.textContent = '400.000đ'; remAmt.textContent = '0đ';
+        explain.textContent = 'Bạn đã hoàn tất toàn bộ chi phí của lượt đặt. Chúc bạn lưu trú vui vẻ!';
+        payBtn.classList.add('hidden');
+      }
+    }
+
+    function switchScreen(n) {
+      activeScreen = n;
+      document.querySelectorAll('.scr-pane').forEach((el, idx) => {
+        el.classList.toggle('hidden', (idx + 1) !== n);
+      });
+      document.querySelectorAll('.scr-tab').forEach(btn => {
+        const on = parseInt(btn.getAttribute('data-tab'), 10) === n;
+        btn.style.background = on ? '#0F766E' : 'var(--content)';
+        btn.style.color = on ? '#FFFFFF' : 'var(--foreground)';
+      });
+      const sp = SPECS[n];
+      document.getElementById('spec-title').textContent = sp.title;
+      document.getElementById('spec-body').innerHTML = sp.items.map(i => '<p>' + i + '</p>').join('');
+    }
+
+    updatePricingAndTime();
+    setCccdState('ok');
+    setMilestone('1203');
+    switchScreen(1);
+  </script>
+</body>
+</html>

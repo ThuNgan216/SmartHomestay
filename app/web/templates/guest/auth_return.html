@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập / Đăng ký — Smart Homestay{% endblock %}
+
+{% block content %}
+<div class="{% if room_id %}grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-start{% else %}w-full md:max-w-[520px] md:mx-auto{% endif %}">
+{% if room_id %}
+<div class="md:col-span-5 md:order-2 rounded-2xl p-3.5 md:p-5 bg-[#ECFDF5] border border-[#0F766E]/30 space-y-1.5 shadow-sm">
+  <div class="flex items-center justify-between text-xs font-bold text-[#0F766E]">
+    <span>Đang giữ lựa chọn trong 10 phút</span>
+    <span class="font-mono">10:00</span>
+  </div>
+  <div class="text-xs md:text-sm font-extrabold text-[#0F172A]">
+    {% set pkg_names = {'HOURLY_3H':'Gói 3 giờ','HOURLY_6H':'Gói 6 giờ','HOURLY_12H':'Gói 12 giờ','OVERNIGHT':'Qua đêm'} %}
+    Phòng {{ room_code or room_id }} • {{ pkg_names.get(package_code, package_code) }} • {{ check_in_date }} ({{ check_in_time }})
+  </div>
+  <p class="text-[11px] md:text-xs text-[#115E59]">
+    Đăng nhập để giữ phòng và thanh toán cọc. Tạo tài khoản không cần CCCD.
+  </p>
+</div>
+{% endif %}
+
+<section class="{% if room_id %}md:col-span-7 md:order-1{% endif %} bg-white rounded-2xl border border-[#DCE3EC] p-4 md:p-6 space-y-3 shadow-sm">
+  <div class="grid grid-cols-2 gap-2">
+    <button type="button" id="tabLogin" onclick="setTab('login')" class="min-h-[44px] rounded-xl font-bold text-sm bg-[#0F172A] text-white">Đăng nhập</button>
+    <button type="button" id="tabReg" onclick="setTab('reg')" class="min-h-[44px] rounded-xl font-bold text-sm border border-[#DCE3EC] text-[#0F172A]">Đăng ký khách</button>
+  </div>
+
+  <div id="authErr" role="alert" tabindex="-1" class="hidden rounded-xl p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] text-xs font-semibold text-[#B91C1C]"></div>
+
+  <form id="loginForm" onsubmit="submitLogin(event)" class="space-y-3">
+    <div>
+      <label for="loginId" class="block text-sm font-semibold mb-1">Số điện thoại hoặc Email</label>
+      <input id="loginId" type="text" inputmode="tel" required placeholder="Nhập số điện thoại hoặc email"
+             class="w-full min-h-[44px] px-3 rounded-xl border border-[#DCE3EC] text-sm" />
+    </div>
+    <div>
+      <label for="loginPwd" class="block text-sm font-semibold mb-1">Mật khẩu</label>
+      <div class="relative">
+        <input id="loginPwd" type="password" required placeholder="Nhập mật khẩu" class="w-full min-h-[44px] pl-3 pr-11 rounded-xl border border-[#DCE3EC] text-sm" />
+        <button type="button" onclick="togglePasswordVisibility('loginPwd', this)" aria-label="Hiện mật khẩu"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F766E]">
+          <svg class="w-4 h-4 eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="w-4 h-4 eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button>
+      </div>
+    </div>
+    <button type="submit" class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm">
+      {% if room_id %}Đăng nhập &amp; Quay lại phòng đã chọn{% else %}Đăng nhập{% endif %}
+    </button>
+  </form>
+
+  <form id="regForm" onsubmit="submitRegister(event)" class="hidden space-y-3" novalidate>
+    <div>
+      <label for="regName" class="block text-sm font-semibold mb-1">Họ và tên</label>
+      <input id="regName" type="text" required placeholder="Nguyễn Văn A" class="w-full min-h-[44px] px-3 rounded-xl border border-[#DCE3EC] text-sm" />
+    </div>
+    <div>
+      <label for="regContact" class="block text-sm font-semibold mb-1">Email hoặc Số điện thoại đăng nhập</label>
+      <div class="flex gap-2">
+        <input id="regContact" type="text" required placeholder="email@domain.com hoặc 09xxxxxxxx"
+               oninput="onRegContactInput()" onblur="checkRegAvailability()"
+               class="flex-1 min-h-[44px] px-3 rounded-xl border border-[#DCE3EC] text-sm" />
+      </div>
+      <p id="regContactHint" class="mt-1 text-[11px] text-[#64748B]">Nếu đăng ký bằng số điện thoại sẽ cần xác thực OTP; nếu bằng email sẽ kiểm tra tồn tại.</p>
+    </div>
+
+    <!-- Khối xác thực OTP (chỉ hiện khi đăng ký bằng Số điện thoại hợp lệ) -->
+    <div id="regOtpBox" class="hidden rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-[#0F172A]">Xác thực OTP số điện thoại</span>
+        <button type="button" id="btnSendRegOtp" onclick="sendRegOtp()"
+                class="px-3 min-h-[34px] rounded-lg bg-[#0F766E] text-white text-xs font-bold">
+          Gửi mã OTP
+        </button>
+      </div>
+      <div id="regOtpDemoHint" class="hidden text-[11px] font-mono font-bold text-[#0F766E]"></div>
+      <div class="flex gap-2">
+        <input id="regOtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số OTP"
+               class="flex-1 min-h-[40px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-sm font-mono" />
+        <button type="button" onclick="verifyRegOtp()"
+                class="px-3.5 min-h-[40px] rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] text-xs font-bold">
+          Xác nhận OTP
+        </button>
+      </div>
+      <div id="regOtpStatus" class="hidden text-xs font-semibold"></div>
+    </div>
+
+    <div>
+      <label for="regPwd" class="block text-sm font-semibold mb-1">Mật khẩu (tối thiểu 12 ký tự, không khoảng trắng)</label>
+      <div class="relative">
+        <input id="regPwd" type="password" minlength="12" maxlength="100" required class="w-full min-h-[44px] pl-3 pr-11 rounded-xl border border-[#DCE3EC] text-sm" />
+        <button type="button" onclick="togglePasswordVisibility('regPwd', this)" aria-label="Hiện mật khẩu"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-[#64748B] hover:text-[#0F766E]">
+          <svg class="w-4 h-4 eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="w-4 h-4 eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        </button>
+      </div>
+    </div>
+    <label class="flex items-start gap-2.5 min-h-[44px] cursor-pointer text-xs text-[#334155]">
+      <input id="regConsentChk" type="checkbox" required class="mt-0.5 size-5 rounded accent-[#0F766E] shrink-0" />
+      <span>Đồng ý lưu thông tin đặt phòng &amp; xóa dữ liệu sau 12 tháng.</span>
+    </label>
+    <button type="submit" class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm">
+      {% if room_id %}Đăng ký &amp; Quay lại phòng đã chọn{% else %}Đăng ký tài khoản{% endif %}
+    </button>
+  </form>
+</section>
+</div>
+
+<script>
+  const returnCtx = {% if room_id %}{
+    room_id: '{{ room_id }}',
+    package_code: '{{ package_code }}',
+    check_in_date: '{{ check_in_date }}',
+    check_in_time: '{{ check_in_time }}'
+  }{% else %}null{% endif %};
+
+  function togglePasswordVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    btn.querySelector('.eye-open').classList.toggle('hidden', show);
+    btn.querySelector('.eye-closed').classList.toggle('hidden', !show);
+  }
+
+  function setTab(mode) {
+    document.getElementById('loginForm').classList.toggle('hidden', mode !== 'login');
+    document.getElementById('regForm').classList.toggle('hidden', mode !== 'reg');
+    document.getElementById('tabLogin').className = mode === 'login' ? 'min-h-[44px] rounded-xl font-bold text-sm bg-[#0F172A] text-white' : 'min-h-[44px] rounded-xl font-bold text-sm border border-[#DCE3EC] text-[#0F172A]';
+    document.getElementById('tabReg').className = mode === 'reg' ? 'min-h-[44px] rounded-xl font-bold text-sm bg-[#0F172A] text-white' : 'min-h-[44px] rounded-xl font-bold text-sm border border-[#DCE3EC] text-[#0F172A]';
+  }
+
+  const REGEX_FULL_NAME = /^[A-Za-z0-9ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ\s]{2,120}$/;
+  const REGEX_EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const REGEX_VN_PHONE = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/;
+  const REGEX_PASSWORD = /^\S{12,100}$/;
+  const REGEX_OTP = /^[0-9]{6}$/;
+
+  let regKind = null; // 'email' | 'phone' | null
+  let regOtpVerifiedFor = '';
+
+  function normalizePhoneLocal(raw) {
+    const s = raw.trim().replace(/[\s.-]+/g, '');
+    return s.startsWith('+84') ? '0' + s.slice(3) : s;
+  }
+
+  function onRegContactInput() {
+    const raw = (document.getElementById('regContact').value || '').trim();
+    const hint = document.getElementById('regContactHint');
+    const otpBox = document.getElementById('regOtpBox');
+    regOtpVerifiedFor = '';
+    document.getElementById('regOtpStatus').classList.add('hidden');
+    if (REGEX_VN_PHONE.test(normalizePhoneLocal(raw))) {
+      regKind = 'phone';
+      otpBox.classList.remove('hidden');
+      hint.className = 'mt-1 text-[11px] text-[#0F766E] font-semibold';
+      hint.textContent = 'Số điện thoại hợp lệ. Vui lòng gửi và xác nhận mã OTP bên dưới.';
+    } else if (REGEX_EMAIL.test(raw)) {
+      regKind = 'email';
+      otpBox.classList.add('hidden');
+      hint.className = 'mt-1 text-[11px] text-[#64748B]';
+      hint.textContent = 'Đang kiểm tra email...';
+    } else {
+      regKind = null;
+      otpBox.classList.add('hidden');
+      hint.className = 'mt-1 text-[11px] text-[#64748B]';
+      hint.textContent = 'Nhập email (ten@domain.com) hoặc SĐT Việt Nam (09xxxxxxxx).';
+    }
+  }
+
+  async function checkRegAvailability() {
+    const raw = (document.getElementById('regContact').value || '').trim();
+    if (!raw) return null;
+    const hint = document.getElementById('regContactHint');
+    const resp = await fetch(`/api/v1/auth/check-availability?identifier=${encodeURIComponent(raw)}`);
+    const data = await resp.json();
+    if (!data.valid) {
+      hint.className = 'mt-1 text-[11px] text-[#B91C1C] font-semibold';
+      hint.textContent = data.message_vi;
+      document.getElementById('regOtpBox').classList.add('hidden');
+      return data;
+    }
+    regKind = data.kind;
+    if (data.exists) {
+      hint.className = 'mt-1 text-[11px] text-[#B91C1C] font-semibold';
+      hint.textContent = data.message_vi;
+      document.getElementById('regOtpBox').classList.add('hidden');
+    } else {
+      hint.className = 'mt-1 text-[11px] text-[#0F766E] font-semibold';
+      hint.textContent = data.message_vi;
+      document.getElementById('regOtpBox').classList.toggle('hidden', data.kind !== 'phone');
+    }
+    return data;
+  }
+
+  async function sendRegOtp() {
+    const err = document.getElementById('authErr');
+    err.classList.add('hidden');
+    const raw = normalizePhoneLocal(document.getElementById('regContact').value || '');
+    if (!REGEX_VN_PHONE.test(raw)) {
+      err.textContent = 'Số điện thoại Việt Nam không hợp lệ (gồm 10 số, bắt đầu 03/05/07/08/09).';
+      err.classList.remove('hidden');
+      return;
+    }
+    const resp = await fetch('/api/v1/auth/otp/send', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ target: raw })
+    });
+    const data = await resp.json();
+    const statusBox = document.getElementById('regOtpStatus');
+    const demoHint = document.getElementById('regOtpDemoHint');
+    if (!resp.ok) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = (data.detail && data.detail.message_vi) || 'Không thể gửi mã OTP.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    if (data.demo_otp) {
+      demoHint.textContent = `Mã OTP thử nghiệm: ${data.demo_otp}`;
+      demoHint.classList.remove('hidden');
+    }
+    statusBox.className = 'text-xs font-semibold text-[#0F766E]';
+    statusBox.textContent = data.message_vi;
+    statusBox.classList.remove('hidden');
+  }
+
+  async function verifyRegOtp() {
+    const raw = normalizePhoneLocal(document.getElementById('regContact').value || '');
+    const otp = (document.getElementById('regOtpCode').value || '').trim();
+    const statusBox = document.getElementById('regOtpStatus');
+    if (!REGEX_OTP.test(otp)) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = 'Mã OTP phải gồm đúng 6 chữ số.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    const resp = await fetch('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ target: raw, otp_code: otp })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      regOtpVerifiedFor = '';
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = (data.detail && data.detail.message_vi) || 'Xác thực OTP thất bại.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    regOtpVerifiedFor = data.target;
+    statusBox.className = 'text-xs font-semibold text-[#0F766E]';
+    statusBox.textContent = data.message_vi;
+    statusBox.classList.remove('hidden');
+  }
+
+  async function submitLogin(e) {
+    e.preventDefault();
+    const err = document.getElementById('authErr');
+    err.classList.add('hidden');
+    const loginVal = (document.getElementById('loginId').value || '').trim();
+    const pwdVal = document.getElementById('loginPwd').value || '';
+    const isEmail = REGEX_EMAIL.test(loginVal);
+    const isPhone = REGEX_VN_PHONE.test(normalizePhoneLocal(loginVal));
+    if (!isEmail && !isPhone) {
+      err.textContent = 'Vui lòng nhập đúng định dạng Email hoặc Số điện thoại Việt Nam (10 số).';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    if (!pwdVal) {
+      err.textContent = 'Vui lòng nhập mật khẩu.';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    const resp = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        email_or_phone: isPhone ? normalizePhoneLocal(loginVal) : loginVal.toLowerCase(),
+        password: pwdVal,
+        return_booking_context: returnCtx
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      err.textContent = (data.detail && data.detail.message_vi) || 'Đăng nhập thất bại.';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    window.location.href = data.redirect_to || '/';
+  }
+
+  async function submitRegister(e) {
+    e.preventDefault();
+    const err = document.getElementById('authErr');
+    err.classList.add('hidden');
+
+    const fullName = (document.getElementById('regName').value || '').trim().replace(/\s+/g, ' ');
+    const contactRaw = (document.getElementById('regContact').value || '').trim();
+    const pwd = document.getElementById('regPwd').value || '';
+
+    if (!REGEX_FULL_NAME.test(fullName)) {
+      err.textContent = 'Họ và tên chỉ gồm chữ cái tiếng Việt và khoảng trắng (2–120 ký tự).';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    const isEmail = REGEX_EMAIL.test(contactRaw);
+    const phoneNorm = normalizePhoneLocal(contactRaw);
+    const isPhone = REGEX_VN_PHONE.test(phoneNorm);
+    if (!isEmail && !isPhone) {
+      err.textContent = 'Vui lòng nhập Email hợp lệ hoặc Số điện thoại Việt Nam (03/05/07/08/09 + 8 số).';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    if (!REGEX_PASSWORD.test(pwd)) {
+      err.textContent = 'Mật khẩu phải từ 12 đến 100 ký tự và không chứa khoảng trắng.';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    if (!document.getElementById('regConsentChk').checked) {
+      err.textContent = 'Vui lòng đồng ý lưu thông tin đặt phòng & xóa dữ liệu sau 12 tháng để tạo tài khoản.';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+
+    const avail = await checkRegAvailability();
+    if (avail && avail.exists) {
+      err.textContent = avail.message_vi;
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    if (isPhone && regOtpVerifiedFor !== phoneNorm) {
+      err.textContent = 'Đăng ký bằng số điện thoại bắt buộc phải gửi và xác thực mã OTP trước.';
+      err.classList.remove('hidden');
+      document.getElementById('regOtpBox').classList.remove('hidden');
+      err.focus();
+      return;
+    }
+
+    const resp = await fetch('/api/v1/auth/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        full_name: fullName,
+        phone: isPhone ? phoneNorm : '',
+        email_or_phone: isPhone ? phoneNorm : contactRaw.toLowerCase(),
+        password: pwd,
+        require_phone_otp: isPhone,
+        return_booking_context: returnCtx
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      err.textContent = (data.detail && data.detail.message_vi) || 'Đăng ký thất bại.';
+      err.classList.remove('hidden');
+      err.focus();
+      return;
+    }
+    window.location.href = data.redirect_to || '/';
+  }
+</script>
+{% endblock %}

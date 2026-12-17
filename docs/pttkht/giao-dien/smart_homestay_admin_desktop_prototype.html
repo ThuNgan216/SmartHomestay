@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Homestay — Bản mẫu Giao diện Quản lý & Máy tính (Hướng 2)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F4F6F9;
+      --surface: #FFFFFF;
+      --dark: #0F172A;
+      --teal: #0F766E;
+      --teal-soft: #ECFDF5;
+      --mint: #5EEAD4;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --red: #DC2626;
+      --red-soft: #FEF2F2;
+      --blue: #1D4ED8;
+      --blue-soft: #EFF6FF;
+      --border: #DCE3EC;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: #E2E8F0;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    /* Prototype Control Bar */
+    .proto-bar {
+      background: #1E293B;
+      color: #F8FAFC;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #0F766E;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .proto-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .proto-label { font-size: 12px; color: #94A3B8; font-weight: 600; text-transform: uppercase; }
+    .proto-btn {
+      border: 1px solid #475569;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      min-height: 36px;
+    }
+    .proto-btn.active { background: #0F766E; border-color: #5EEAD4; color: #FFFFFF; }
+
+    /* App Container */
+    .app-shell {
+      max-width: 1320px;
+      margin: 18px auto 40px;
+      background: var(--bg);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+      border: 1px solid var(--border);
+      transition: max-width 0.25s ease;
+    }
+    .app-shell.mobile-mode {
+      max-width: 390px;
+      border: 8px solid #0F172A;
+      border-radius: 32px;
+      position: relative;
+    }
+
+    /* Top Admin Header */
+    .topbar {
+      background: var(--dark);
+      color: #FFFFFF;
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: var(--teal);
+      color: #FFFFFF;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-lg { min-height: 48px; font-size: 14.5px; }
+    .btn-primary { background: var(--teal); color: #FFFFFF; }
+    .btn-primary:hover { background: #0D645D; }
+    .btn-outline { background: #FFFFFF; color: var(--text); border-color: var(--border); }
+    .btn-dark-outline { background: rgba(255,255,255,0.08); color: #FFFFFF; border-color: rgba(255,255,255,0.22); }
+    .btn-amber { background: var(--amber-soft); color: #92400E; border-color: #FCD34D; }
+    .btn-red { background: var(--red-soft); color: var(--red); border-color: #FECACA; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .main-pad { padding: 20px 22px; display: flex; flex-direction: column; gap: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title h2 { font-size: 17px; color: var(--dark); }
+    .meta { font-size: 12px; color: var(--muted); }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .mobile-mode .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi .val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+    /* Proportional Timeline (Desktop & Horizontal Scroll on Mobile) */
+    .timeline-scroll { overflow-x: auto; padding-bottom: 6px; }
+    .timeline-canvas { min-width: 980px; }
+    .time-header {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      margin-bottom: 8px;
+      align-items: end;
+    }
+    .time-ticks {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .room-row {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .room-label { font-weight: 700; font-size: 14px; padding-right: 10px; }
+    .track {
+      position: relative;
+      height: 44px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+    }
+    /* Proportional bars over 28 hours (08:00 13/12 to 12:00 14/12 = 1680 mins) */
+    .timeline-canvas { min-width: 1080px; }
+    .time-ticks {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .slot-bar {
+      position: absolute;
+      top: 6px;
+      height: 30px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      padding: 0 8px;
+    }
+    .slot-occupied { left: 14.2857%; width: 11.6071%; background: var(--teal); color: #FFFFFF; } /* 12:00-15:15 = 195/1680 */
+    .slot-temp-10m { left: 28.5714%; width: 0.5952%; min-width: 7px; background: #F59E0B; border: 1.5px solid #B45309; padding: 0; } /* 16:00-16:10 = 10/1680 */
+    .callout-10m {
+      position: absolute;
+      left: 30.8%;
+      top: -12px;
+      background: var(--amber-soft);
+      border: 1px solid #D97706;
+      color: #92400E;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .callout-line {
+      position: absolute;
+      left: 29.0%;
+      top: 2px;
+      width: 18px;
+      height: 2px;
+      background: #B45309;
+      transform: rotate(-22deg);
+    }
+    .slot-cleaning { left: 3.5714%; width: 11.6071%; background: var(--amber-soft); border: 1.5px dashed #D97706; color: #92400E; } /* 09:00-12:15 */
+    .slot-overnight { left: 50%; width: 47.3214%; background: var(--blue-soft); border: 1.5px solid #1D4ED8; color: #1E40AF; } /* 22:00 13/12 -> 11:15 14/12 = 795/1680 */
+
+    /* Two Column Desktop Grid */
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .mobile-mode .grid-2 { grid-template-columns: 1fr; }
+
+    /* Booking Item & 6-Status Pills */
+    .booking-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #FAFBFD;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    .pill.ok { background: var(--teal-soft); border-color: #6EE7B7; color: #065F46; }
+    .pill.warn { background: var(--amber-soft); border-color: #FCD34D; color: #92400E; }
+    .pill.err { background: var(--red-soft); border-color: #FCA5A5; color: #991B1B; }
+    .pill.dark { background: var(--dark); color: var(--mint); border-color: var(--dark); }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .note-box {
+      background: #F1F5F9;
+      border-left: 3px solid var(--teal);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Mobile Room Card + Bottom Sheet */
+    .mobile-only { display: none; }
+    .mobile-mode .mobile-only { display: block; }
+    .mobile-mode .desktop-only { display: none; }
+    .bottom-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: flex-end;
+      z-index: 40;
+    }
+    .bottom-sheet-backdrop.open { display: flex; }
+    .bottom-sheet {
+      width: 100%;
+      background: #FFFFFF;
+      border-radius: 20px 20px 0 0;
+      padding: 18px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.22);
+    }
+
+    /* Audit table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { background: #F8FAFC; font-weight: 700; color: var(--dark); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Thanh điều khiển bản mẫu -->
+  <div class="proto-bar">
+    <div class="proto-group">
+      <span class="proto-label">Vai trò RBAC:</span>
+      <button class="proto-btn active" onclick="setRole('OWNER', this)">Chủ Homestay (OWNER)</button>
+      <button class="proto-btn" onclick="setRole('MANAGER_FULL', this)">Quản lý đủ quyền</button>
+      <button class="proto-btn" onclick="setRole('MANAGER_LIMITED', this)">Quản lý không có quyền xem mã tạm</button>
+      <button class="proto-btn" onclick="setRole('STAFF', this)">Nhân viên dọn phòng</button>
+    </div>
+    <div class="proto-group">
+      <span class="proto-label">Thiết bị:</span>
+      <button class="proto-btn active" onclick="setViewport('desktop', this)">Máy tính (Desktop)</button>
+      <button class="proto-btn" onclick="setViewport('mobile', this)">Điện thoại (360px + Bottom Sheet)</button>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-badge">SMART HOMESTAY</span>
+        <div>
+          <div style="font-weight:700; font-size:15px;">Bảng điều hành &amp; Lịch phòng (UTC+7)</div>
+          <div id="roleSubtitle" class="meta" style="color:#CBD5E1;">Tài khoản: Lê Chủ Cơ Sở • Vai trò: OWNER (Toàn quyền)</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="meta" style="color:#5EEAD4;">SĐT Hỗ trợ: <strong class="mono">0901.234.567</strong></span>
+        <button id="btnMaint" class="btn btn-dark-outline">+ Bảo trì</button>
+        <button id="btnRbac" class="btn btn-primary" onclick="alert('Mở màn hình Phân quyền chi tiết RBAC (độc quyền OWNER)')">Phân quyền RBAC</button>
+        <button class="btn btn-dark-outline" onclick="addLog('LOGOUT', 'Phiên làm việc hiện tại', 'Đăng xuất an toàn')">Đăng xuất</button>
+      </div>
+    </div>
+
+    <!-- Staff-only View (when HOUSEKEEPING_STAFF is selected) -->
+    <div id="staffView" class="main-pad hidden">
+      <div class="card">
+        <div class="card-title">
+          <h2>Danh sách Phòng Chờ dọn (HOUSEKEEPING_STAFF)</h2>
+          <span class="pill warn">Ẩn mã cửa khách, CCCD &amp; doanh thu</span>
+        </div>
+        <div class="booking-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <strong>Phòng P102 — Đang Chờ dọn (CLEANING_PENDING)</strong>
+              <div class="meta">Mã khách cũ đã hết hiệu lực lúc 12:15 • Vào phòng bằng <strong>STAFF_CLEANING_PIN</strong> hoặc chìa cơ.</div>
+            </div>
+            <button id="btnStaffClean" class="btn btn-primary btn-lg" onclick="confirmClean('P102')">Xác nhận đã dọn xong</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manager / Owner View -->
+    <div id="adminView" class="main-pad">
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi"><div class="meta">Phòng sẵn sàng</div><div class="val" style="color:var(--teal);">1 / 3</div></div>
+        <div class="kpi"><div class="meta">Đang lưu trú (Chờ trả 50%)</div><div class="val mono">1 <span class="meta">(200.000đ)</span></div></div>
+        <div class="kpi"><div class="meta">Cần đối soát tiền muộn</div><div class="val" style="color:var(--amber);">1 giao dịch</div></div>
+        <div class="kpi"><div class="meta">Yêu cầu bỏ quên đồ</div><div class="val">1 (#LR-018)</div></div>
+      </div>
+
+      <!-- Khối 1: Lịch phòng đúng tỷ lệ (Desktop) -->
+      <div class="card desktop-only">
+        <div class="card-title">
+          <h2>1. Lưới Lịch Phòng Trực Quan Theo Giờ (08:00 13/12 → 12:00 14/12 • Thể hiện trọn lượt qua đêm)</h2>
+          <span class="meta">Thanh 10 phút (16:00–16:10) giữ đúng tỷ lệ mảnh có callout; gói Qua đêm kéo liên tục sang 11:15 sáng hôm sau (+15p đệm)</span>
+        </div>
+        <div class="timeline-scroll">
+          <div class="timeline-canvas">
+            <div class="time-header">
+              <div class="meta">Phòng / Trục giờ</div>
+              <div class="time-ticks">
+                <span>08:00 (13/12)</span><span>12:00</span><span>16:00</span><span>20:00</span>
+                <span>00:00 (14/12)</span><span>04:00</span><span>08:00 – 12:00</span>
+              </div>
+            </div>
+            <div class="room-row">
+              <div class="room-label">P101 <span class="pill ok">Đang ở</span></div>
+              <div class="track">
+                <div class="slot-bar slot-occupied" onclick="alert('Lượt #SH-261213: 12:00–15:00 (+15p đệm tới 15:15)')">#SH-261213 (12:00–15:15)</div>
+                <div class="slot-bar slot-temp-10m" title="16:00–16:10 (10 phút)" onclick="focusLostItem()"></div>
+                <div class="callout-line"></div>
+                <div class="callout-10m" onclick="focusLostItem()">Mã tạm 16:00–16:10 (10p • Bấm xem)</div>
+              </div>
+            </div>
+            <div class="room-row">
+              <div class="room-label">P102 <span class="pill warn">Chờ dọn</span></div>
+              <div class="track">
+                <div class="slot-bar slot-cleaning">Trả 12:00 | Hết mã 12:15 (Chờ dọn)</div>
+              </div>
+            </div>
+            <div class="room-row">
+              <div class="room-label">P201 <span class="pill ok">Sẵn sàng</span></div>
+              <div class="track">
+                <div class="slot-bar slot-overnight">Qua đêm 22:00 (13/12) → 11:00 (+15p đệm tới 11:15 hôm sau 14/12)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khối 1 Mobile: Danh sách thẻ theo phòng -->
+      <div class="card mobile-only">
+        <div class="card-title">
+          <h2>Lịch theo từng phòng (Di động)</h2>
+          <span class="meta">Chạm lượt đặt để mở bảng chi tiết ở đáy</span>
+        </div>
+        <div class="booking-box" onclick="openSheet()" style="cursor:pointer;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>P101 • #SH-261213</strong>
+            <span class="pill warn">Đang ở • Chờ trả 200k</span>
+          </div>
+          <div class="meta" style="margin-top:4px;">12:00–15:00 (+15p đệm) • Mã tạm 16:00–16:10</div>
+          <div style="margin-top:8px; color:var(--teal); font-weight:700; font-size:13px;">Chạm để mở chi tiết &amp; thao tác →</div>
+        </div>
+        <div class="booking-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>P102 • Chờ dọn</strong>
+            <span class="pill warn">CLEANING_PENDING</span>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary btn-lg" style="width:100%;" onclick="confirmClean('P102')">Đã dọn xong (48px)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khối 2 & Khối 3 -->
+      <div class="grid-2">
+        <!-- Khối 2: Theo dõi 6 trạng thái & Ràng buộc tương tác -->
+        <div class="card">
+          <div class="card-title">
+            <h2>2. Theo dõi 6 Trạng thái &amp; Ràng buộc Tương tác</h2>
+            <span class="meta">Nút tự động ẩn/khóa theo điều kiện hợp lệ</span>
+          </div>
+
+          <!-- Lượt P101 đã Check-in -->
+          <div class="booking-box">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <strong>#SH-261213 • Phòng P101 (12:00–15:00)</strong>
+              <span class="pill warn">ĐANG Ở (Check-in 12:03) • CHỜ THANH TOÁN 200.000đ</span>
+            </div>
+            <div class="pill-row">
+              <span class="pill ok">1. CCCD: Đủ 18+</span>
+              <span class="pill ok">2. Cọc 50%: Đã thu 200k</span>
+              <span class="pill warn">3. Còn lại: Chờ thanh toán</span>
+              <span class="pill dark">4. Khóa: ACTIVATED</span>
+              <span class="pill ok">5. Đã gửi 11:45</span>
+              <span class="pill">6. Chưa trả phòng</span>
+            </div>
+            <div class="note-box">
+              <strong>Ràng buộc tương tác:</strong> Vì khách đã mở cửa check-in lúc 12:03, hệ thống <strong>ẩn/khóa cả Check-in thủ công lẫn Khách không đến</strong>.
+            </div>
+          </div>
+
+          <!-- Lượt P201 đủ điều kiện Check-in thủ công -->
+          <div class="booking-box" id="p201Box">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+              <strong>#SH-261214 • Phòng P201 (14:00–17:00)</strong>
+              <span id="p201Status" class="pill ok">ĐÃ CỌC 50% • TỚI GIỜ NHẬN (14:05)</span>
+            </div>
+            <div class="meta" style="margin-top:4px;">Phòng READY nhưng khóa chưa gửi sự kiện mở cửa → Cho phép <strong>Check-in thủ công</strong>.</div>
+            <div class="action-row">
+              <button id="btnManualCheckin" class="btn btn-primary" onclick="manualCheckin()">Xác nhận Check-in thủ công</button>
+              <button class="btn btn-outline" disabled title="Chưa quá hạn nhận phòng">Khách không đến (Chưa quá hạn)</button>
+            </div>
+          </div>
+
+          <!-- Giao dịch Cần đối soát & Công nợ -->
+          <div class="booking-box" style="background:var(--red-soft); border-color:#FECACA;">
+            <strong style="color:#991B1B;">Cảnh báo Cần đối soát (1) &amp; Công nợ quá hạn (OVERDUE_DEBT)</strong>
+            <div class="meta" style="color:#7F1D1D; margin-top:4px;">
+              • #TXN-9921: 200.000đ về muộn sau hạn giữ 10 phút (phòng đã cấp khách khác) → <button class="btn btn-outline" style="min-height:34px; padding:0 10px;" onclick="addLog('RECONCILE_PAYMENT', '#TXN-9921', 'Xử lý hoàn tiền giao dịch muộn')">Hoàn tiền / Đối soát</button><br/>
+              • Tài khoản nợ quá hạn sau trả phòng (<code>OVERDUE_DEBT</code>): tự động bật <code>debt_blocked</code> đến khi khách tất toán.
+            </div>
+          </div>
+        </div>
+
+        <!-- Khối 3: Mã tạm bỏ quên đồ & Audit Log -->
+        <div class="card" id="lostItemCard">
+          <div class="card-title">
+            <h2>3. Bỏ quên đồ &amp; Mã tạm 6 số (RBAC)</h2>
+            <span class="pill ok">#LR-018 • 16:00–16:10</span>
+          </div>
+          <div class="booking-box">
+            <div><strong>Khách:</strong> Nguyễn Văn A (Lượt cũ #SH-261213)</div>
+            <div class="meta">Đồ bỏ quên: Sạc điện thoại • Phòng P101 đang trống khung 16:00–16:10 • Khóa: <strong>SYNCED</strong></div>
+            <div id="tempPinPreview" class="pill dark mono hidden" style="margin-top:10px; font-size:15px;">Mã tạm ví dụ minh họa: 7 3 9 1 0 4</div>
+            <div class="action-row">
+              <button id="btnViewTemp" class="btn btn-primary" onclick="viewTempCode()">Xem mã tạm</button>
+              <button id="btnResetTemp" class="btn btn-amber" onclick="resetTempCode()">Đặt lại mã mới</button>
+              <button id="btnRevokeTemp" class="btn btn-red" onclick="revokeTempCode()">Hoàn tất / Thu hồi</button>
+            </div>
+            <div class="meta" style="margin-top:8px;">* Nhật ký thao tác lưu người thực hiện, thời điểm &amp; #LR-018 (<strong>0 chữ số PIN</strong>).</div>
+          </div>
+
+          <h3 style="font-size:15px; margin:14px 0 8px;">4. Nhật ký Thao tác Gần đây (0 chữ số PIN)</h3>
+          <table>
+            <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Mã</th></tr></thead>
+            <tbody id="auditBody">
+              <tr><td class="mono">12:03</td><td>SmartLock</td><td>FIRST_UNLOCK_CHECKIN</td><td class="mono">#SH-261213</td></tr>
+              <tr><td class="mono">15:05</td><td>Quản lý</td><td>TEMP_CODE_APPROVED</td><td class="mono">#LR-018</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Sheet -->
+    <div id="bottomSheet" class="bottom-sheet-backdrop" onclick="closeSheet(event)">
+      <div class="bottom-sheet" onclick="event.stopPropagation()">
+        <div style="width:40px; height:4px; background:#CBD5E1; border-radius:4px; margin:0 auto 12px;"></div>
+        <h3>Chi tiết #SH-261213 • Phòng P101</h3>
+        <div class="meta" style="margin:6px 0 12px;">Khách: Nguyễn Văn A • Check-in 12:03 • Còn nợ: 200.000đ (CHỜ THANH TOÁN)</div>
+        <div class="note-box" style="margin-bottom:12px;">
+          Đã check-in nên nút <strong>Check-in thủ công</strong> và <strong>Khách không đến</strong> đã được ẩn.
+        </div>
+        <div class="action-row">
+          <button class="btn btn-outline btn-lg" style="flex:1;" onclick="closeSheet()">Đổi lịch / Hủy</button>
+          <button class="btn btn-primary btn-lg" style="flex:1;" onclick="closeSheet()">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = 'OWNER';
+    const roleLabels = {
+      OWNER: 'Tài khoản: Lê Chủ Cơ Sở • Vai trò: OWNER (Toàn quyền)',
+      MANAGER_FULL: 'Tài khoản: Trần Quản Lý • Vai trò: MANAGER (Đủ quyền mã tạm)',
+      MANAGER_LIMITED: 'Tài khoản: Phạm Hỗ Trợ • Vai trò: MANAGER (Thiếu quyền temp_code:view)',
+      STAFF: 'Tài khoản: Nguyễn Dọn Phòng • Vai trò: HOUSEKEEPING_STAFF (Chỉ xem Chờ dọn)',
+    };
+
+    function setRole(role, btn) {
+      currentRole = role;
+      document.querySelectorAll('.proto-group:first-child .proto-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('roleSubtitle').textContent = roleLabels[role];
+
+      const isStaff = role === 'STAFF';
+      document.getElementById('staffView').classList.toggle('hidden', !isStaff);
+      document.getElementById('adminView').classList.toggle('hidden', isStaff);
+      document.getElementById('btnRbac').classList.toggle('hidden', role !== 'OWNER');
+      document.getElementById('btnMaint').classList.toggle('hidden', isStaff);
+      document.getElementById('btnViewTemp').disabled = (role === 'MANAGER_LIMITED');
+      document.getElementById('tempPinPreview').classList.add('hidden');
+    }
+
+    function setViewport(mode, btn) {
+      document.querySelectorAll('.proto-group:last-child .proto-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('appShell').classList.toggle('mobile-mode', mode === 'mobile');
+    }
+
+    function addLog(action, code, msg) {
+      const now = new Date();
+      const t = now.toTimeString().slice(0, 5);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="mono">${t}</td><td>${currentRole}</td><td>${action}</td><td class="mono">${code}</td>`;
+      document.getElementById('auditBody').prepend(tr);
+      if (msg) alert(msg);
+    }
+
+    function manualCheckin() {
+      document.getElementById('p201Status').className = 'pill warn';
+      document.getElementById('p201Status').textContent = 'ĐANG Ở • CHỜ THANH TOÁN (Phát sinh 50% còn lại)';
+      document.getElementById('btnManualCheckin').disabled = true;
+      document.getElementById('btnManualCheckin').textContent = 'Đã check-in (Khóa nút)';
+      addLog('MANUAL_CHECKIN', '#SH-261214', 'Đã ghi nhận check-in thủ công cho P201 và phát sinh duy nhất 1 yêu cầu thu 50% còn lại.');
+    }
+
+    function viewTempCode() {
+      if (currentRole === 'MANAGER_LIMITED') return alert('403 Forbidden: Thiếu quyền temp_code:view');
+      document.getElementById('tempPinPreview').classList.remove('hidden');
+      addLog('TEMP_CODE_VIEWED', '#LR-018', '');
+    }
+
+    function resetTempCode() {
+      document.getElementById('tempPinPreview').textContent = 'Mã tạm mới (ví dụ): 5 1 4 8 2 9';
+      document.getElementById('tempPinPreview').classList.remove('hidden');
+      addLog('TEMP_CODE_RESET', '#LR-018', 'Đã thu hồi mã tạm cũ và đồng bộ mã tạm mới (không ảnh hưởng lượt đặt khác).');
+    }
+
+    function revokeTempCode() {
+      document.getElementById('tempPinPreview').classList.add('hidden');
+      addLog('TEMP_CODE_REVOKED', '#LR-018', 'Đã thu hồi mã tạm ngay (REVOKED) và giải phóng khung giờ còn lại.');
+    }
+
+    function confirmClean(room) {
+      addLog('CLEANING_CONFIRMED', room, `Đã xác nhận dọn xong phòng ${room}. Chuyển READY nếu mã cũ đã hết hiệu lực.`);
+    }
+
+    function focusLostItem() {
+      document.getElementById('lostItemCard').scrollIntoView({ behavior: 'smooth' });
+    }
+    function openSheet() { document.getElementById('bottomSheet').classList.add('open'); }
+    function closeSheet() { document.getElementById('bottomSheet').classList.remove('open'); }
+
+    (function initFromQuery() {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('embed') === '1') {
+        const bar = document.querySelector('.proto-bar');
+        if (bar) bar.style.display = 'none';
+        const shell = document.getElementById('appShell');
+        shell.style.margin = '0 auto';
+        shell.style.borderRadius = '0';
+        shell.style.border = 'none';
+        shell.style.maxWidth = '100%';
+        shell.style.minHeight = '100vh';
+      }
+      if (qs.get('view') === 'mobile') {
+        document.getElementById('appShell').classList.add('mobile-mode');
+      }
+      if (qs.get('sheet') === 'open') {
+        openSheet();
+      }
+    })();
+  </script>
+</body>
+</html>

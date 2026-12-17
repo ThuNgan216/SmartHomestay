@@ -1,0 +1,534 @@
+{% extends "base.html" %}
+{% block title %}Xác minh &amp; Đặt cọc — {{ booking.booking_code }}{% endblock %}
+
+{% block content %}
+<!-- Thanh tiến trình Đặt phòng • Bước 3/4 (Figma G04) -->
+<div class="space-y-1.5">
+  <div class="text-xs font-semibold text-[#0F766E]">Đặt phòng • Bước 3/4</div>
+  <h1 class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Xác minh độ tuổi</h1>
+  <div class="grid grid-cols-4 gap-1.5">
+    <span class="h-1 rounded-full bg-[#0F766E]"></span>
+    <span class="h-1 rounded-full bg-[#0F766E]"></span>
+    <span class="h-1 rounded-full bg-[#0F766E]"></span>
+    <span class="h-1 rounded-full bg-[#CBD5E1]"></span>
+  </div>
+</div>
+
+<!-- Ngữ cảnh đặt phòng & trạng thái đồng hồ 10 phút -->
+<div class="bg-white rounded-2xl border border-[#DCE3EC] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs shadow-sm">
+  <span class="font-bold text-[#0F766E]">
+    Phòng {{ room.code if room else booking.booking_code }} • Xác minh đủ 18 tuổi
+  </span>
+  <span id="holdBadge" class="px-2.5 py-1 rounded-lg font-mono font-bold bg-[#F1F5F9] text-[#475569] shrink-0">
+    {% if booking.hold_expires_at %}Đang giữ phòng • 09:59{% else %}Giữ 10p khi bấm cọc{% endif %}
+  </span>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-6 items-start">
+<!-- Bước 1: Quét CCCD kiểm tra đủ 18 tuổi -->
+<section id="verifySection" class="md:col-span-6 bg-white rounded-2xl border border-[#DCE3EC] p-4 md:p-5 space-y-3 shadow-sm">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <svg class="w-5 h-5 text-[#0F766E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <h2 class="text-base font-extrabold text-[#0F172A]">Chụp hoặc tải ảnh CCCD</h2>
+    </div>
+    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F5F9] text-[#475569]">Không lưu ảnh</span>
+  </div>
+  <p class="text-xs text-[#475569] leading-relaxed">
+    Vui lòng chụp hoặc tải lên ảnh mặt trước CCCD rõ nét, đủ sáng và không bị lóa để hệ thống kiểm tra độ tuổi. Ảnh chỉ dùng để đối chiếu thông tin và không được lưu lại.
+  </p>
+
+  <label for="cccdConsent" class="flex items-start gap-2 rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] p-3 text-xs text-[#334155] leading-relaxed">
+    <input id="cccdConsent" type="checkbox" data-consent-version="{{ cccd_processing_consent_version }}" class="mt-0.5 h-4 w-4 shrink-0 accent-[#0F766E]" aria-describedby="cccdConsentHelp" />
+    <span id="cccdConsentHelp">Tôi đồng ý dùng ảnh CCCD để xác minh đủ 18 tuổi và lưu số CCCD đã đọc ở dạng mã hóa tối đa 12 tháng sau khi trả phòng. Ứng dụng không lưu ảnh gốc. Tôi có thể gửi yêu cầu hỗ trợ về dữ liệu cá nhân theo chính sách quyền riêng tư.</span>
+  </label>
+
+  <input id="cccdFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" onchange="if (this.files && this.files[0]) { uploadCccdStream(this.files[0]); } this.value='';" />
+  <button type="button" onclick="openCccdPicker()" class="w-full min-h-[48px] rounded-xl bg-[#F8FAFC] border border-[#DCE3EC] hover:border-[#0F766E] text-[#0F172A] font-bold text-sm transition">
+    Chọn hoặc chụp ảnh CCCD
+  </button>
+
+  <div id="cccdResult" role="alert" class="rounded-xl p-3 text-xs font-semibold {% if booking.age_check_status == 'VERIFIED_ADULT' %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#F8FAFC] text-[#475569]{% endif %}">
+    {% if booking.age_check_status == 'VERIFIED_ADULT' %}
+      Đủ 18 tuổi hợp lệ. Đồng hồ giữ chỗ 10 phút chỉ chạy khi bạn bấm thanh toán cọc.
+    {% else %}
+      Vui lòng chụp hoặc tải ảnh CCCD rõ nét để xác minh đủ 18 tuổi.
+    {% endif %}
+  </div>
+  <div id="cccdExtractedBox" class="{% if not existing_cccd_info %}hidden{% endif %} rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] p-3.5 text-xs space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-extrabold text-[#0F172A]">Thông tin trên CCCD</span>
+      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">Đã xác thực 18+</span>
+    </div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[#334155]">
+      <div>Họ và tên: <strong id="ocrFullName" class="text-[#0F172A]">{{ existing_cccd_info.full_name if existing_cccd_info else '—' }}</strong></div>
+      <div>Ngày sinh: <strong id="ocrDob" class="font-mono text-[#0F172A]">{{ existing_cccd_info.date_of_birth if existing_cccd_info else '—' }}</strong></div>
+      <div>Số CCCD: <strong id="ocrDocNum" class="font-mono text-[#0F172A]">{{ existing_cccd_info.masked_document_number if existing_cccd_info else '—' }}</strong></div>
+      <div>Giới tính: <strong id="ocrGender" class="text-[#0F172A]">{{ existing_cccd_info.gender_vi if existing_cccd_info else '—' }}</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- Bước 2: Kiểm tra thông tin đặt phòng & Thanh toán cọc 50% -->
+<section id="reviewSection" class="md:col-span-6 bg-white rounded-2xl border border-[#DCE3EC] p-3.5 md:p-5 space-y-2.5 shadow-sm">
+  <h2 class="text-sm font-extrabold text-[#0F172A]">Kiểm tra thông tin đặt phòng</h2>
+  <div class="space-y-1.5 text-xs">
+    <div class="flex justify-between">
+      <span class="text-[#475569]">Phòng</span>
+      <strong class="text-[#0F172A] text-right">{{ room.name if room else booking.room_id }}</strong>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-[#475569]">Nhận – Trả phòng</span>
+      <strong class="font-mono text-[#0F172A]">{{ booking.check_in_at.strftime('%H:%M') }} – {{ booking.check_out_at.strftime('%H:%M • %d/%m') }}</strong>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-[#475569]">Khách đặt</span>
+      <strong class="text-[#0F172A]">{{ booking.guest_full_name }} • {{ booking.guest_phone }}</strong>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-[#475569]">Tổng giá gói</span>
+      <strong class="font-mono text-[#0F172A]">{{ booking.quoted_total_vnd | vnd }}</strong>
+    </div>
+    <div class="flex justify-between p-2 rounded-xl bg-[#ECFDF5] text-[#0F766E] font-bold">
+      <span>Cọc 50% giữ phòng</span>
+      <span class="font-mono">{{ booking.deposit_required_vnd | vnd }}</span>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-[#475569]">Thanh toán sau check-in</span>
+      <strong class="font-mono text-[#0F172A]">{{ (booking.quoted_total_vnd - booking.deposit_required_vnd) | vnd }}</strong>
+    </div>
+  </div>
+
+  <div id="payErr" role="alert" class="hidden rounded-xl p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] text-xs font-semibold text-[#B91C1C]"></div>
+
+  <!-- Bước chọn kênh nhận mã cửa & xác thực OTP người nhận (không lưu vào hồ sơ khách hàng) -->
+  <div class="rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] p-3 space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold text-[#0F172A]">Nhận mã cửa (6 số) qua kênh nào?</span>
+      <span id="passVerifiedBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold {% if pass_recipient %}bg-[#ECFDF5] text-[#0F766E]{% else %}bg-[#F1F5F9] text-[#64748B]{% endif %}">
+        {% if pass_recipient %}Đã xác thực OTP{% else %}Chưa xác thực{% endif %}
+      </span>
+    </div>
+    <p class="text-[11px] text-[#64748B]">Chỉ dùng để gửi mã cửa cho lượt đặt này, không lưu vào thông tin tài khoản (thuận tiện khi đặt giúp người thân).</p>
+
+    <div class="grid grid-cols-3 gap-2">
+      {% for ch, ch_lbl in [('EMAIL', 'Email'), ('SMS', 'SMS'), ('ZALO', 'Zalo')] %}
+      <button type="button" data-ch="{{ ch }}" onclick="selectPassChannel('{{ ch }}')"
+              class="pass-ch-btn min-h-[40px] rounded-xl border text-xs font-bold transition {% if pass_recipient and pass_recipient.delivery_channel == ch %}bg-[#0F766E] text-white border-[#0F766E]{% else %}bg-white border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]{% endif %}">
+        {{ ch_lbl }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <div id="passRecipientWrap" class="{% if not pass_recipient %}hidden{% endif %} space-y-2">
+      <div>
+        <label id="passRecipientLabel" for="passRecipientInput" class="block text-[11px] font-semibold text-[#334155] mb-1">
+          {% if pass_recipient and pass_recipient.delivery_channel == 'EMAIL' %}Email nhận mã cửa{% else %}Số điện thoại nhận mã cửa{% endif %}
+        </label>
+        <div class="flex gap-2">
+          <input id="passRecipientInput" type="text"
+                 value="{{ pass_recipient.recipient_contact if pass_recipient else '' }}"
+                 placeholder="{% if pass_recipient and pass_recipient.delivery_channel == 'EMAIL' %}nguoinhan@domain.com{% else %}09xxxxxxxx{% endif %}"
+                 oninput="onPassRecipientChanged()"
+                 class="flex-1 min-h-[40px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-xs font-mono" />
+          <button type="button" onclick="sendPassRecipientOtp()"
+                  class="px-3 min-h-[40px] rounded-xl bg-[#0F766E] text-white text-xs font-bold shrink-0">
+            Gửi OTP
+          </button>
+        </div>
+      </div>
+
+      <div id="passOtpDemoHint" class="hidden text-[11px] font-mono font-bold text-[#0F766E]"></div>
+
+      <div id="passOtpInputRow" class="{% if pass_recipient %}hidden{% endif %} flex gap-2">
+        <input id="passOtpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số OTP"
+               class="flex-1 min-h-[40px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-xs font-mono" />
+        <button type="button" onclick="verifyPassRecipientOtp()"
+                class="px-3.5 min-h-[40px] rounded-xl border border-[#0F766E] bg-[#ECFDF5] text-[#0F766E] text-xs font-bold shrink-0">
+          Xác nhận OTP
+        </button>
+      </div>
+      <div id="passOtpStatus" class="{% if not pass_recipient %}hidden{% endif %} text-xs font-semibold text-[#0F766E]">
+        {% if pass_recipient %}Đã xác thực nhận mã qua {{ pass_recipient.delivery_channel }}: {{ pass_recipient.recipient_contact }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <button id="btnStartDeposit" type="button" onclick="startDepositAndPay()"
+          class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm disabled:opacity-45"
+          {% if booking.age_check_status != 'VERIFIED_ADULT' or not pass_recipient %}disabled{% endif %}>
+    Bắt đầu thanh toán cọc {{ booking.deposit_required_vnd | vnd }} →
+  </button>
+
+  <!-- Khối chuyển khoản sau khi đã khóa phòng 10 phút -->
+  <div id="checkoutHoldBox" class="hidden space-y-2.5 pt-2 border-t border-[#E2E8F0]">
+    <div class="rounded-xl p-3 bg-[#FEF3C7] border border-[#F59E0B] text-xs text-[#92400E] space-y-1">
+      <div class="font-extrabold flex items-center justify-between">
+        <span>Đang giữ phòng cho bạn</span>
+        <span id="holdTimerText" class="font-mono">09:59</span>
+      </div>
+      <p>Phòng {{ room.code if room else '' }} ({{ booking.check_in_at.strftime('%H:%M') }} – {{ booking.check_out_at.strftime('%H:%M') }}) đang được giữ trong 10 phút để bạn hoàn tất đặt cọc.</p>
+    </div>
+
+    <div class="rounded-2xl border border-[#DCE3EC] bg-white p-3.5 space-y-2.5 text-xs">
+      <div class="text-base font-extrabold text-[#0F172A]">Chuyển khoản cọc 50%</div>
+      <div class="rounded-xl p-3 bg-[#ECFDF5] text-[#0F766E] space-y-0.5">
+        <div class="text-xs font-bold">Số tiền cần chuyển</div>
+        <div class="font-mono text-2xl font-extrabold">{{ booking.deposit_required_vnd | vnd }}</div>
+      </div>
+      <div id="sepayQrBox" class="hidden rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] p-3 space-y-2 text-center">
+        <img id="sepayQrImg" src="" alt="Mã QR chuyển khoản VietQR SePay" class="w-48 h-48 mx-auto rounded-xl border border-[#E2E8F0] bg-white object-contain" />
+        <div class="text-[11px] text-[#334155] space-y-0.5">
+          <div>Ngân hàng: <strong id="sepayBankCode">—</strong> · STK: <strong id="sepayAccNum" class="font-mono">—</strong></div>
+          <div>Chủ tài khoản: <strong id="sepayAccName">—</strong></div>
+        </div>
+        <div class="text-[11px] font-semibold text-[#0F766E]">Đang chờ xác nhận tự động từ SePay sau khi bạn chuyển khoản...</div>
+      </div>
+      <div class="flex justify-between items-center pt-0.5 gap-2">
+        <span class="text-[#475569] shrink-0">Nội dung chuyển khoản</span>
+        <strong id="intentCodeDisplay" class="font-mono text-xs sm:text-sm text-[#0F172A] break-all text-right">---</strong>
+      </div>
+      <p class="text-[11px] text-[#475569] pt-1 border-t border-[#F1F5F9]">
+        Nếu tiền về muộn sau 10 phút giữ phòng, hệ thống sẽ kiểm tra và đối soát lại cho bạn.
+      </p>
+    </div>
+
+    {% if is_sandbox_enabled %}
+    <div class="grid grid-cols-1 gap-2">
+      <button type="button" onclick="simulateDepositSuccess()" class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm">
+        Xác nhận giao dịch thành công →
+      </button>
+      <button type="button" onclick="showPaymentFailed()" class="w-full min-h-[40px] rounded-xl bg-[#FEF2F2] text-[#B91C1C] font-semibold text-xs">
+        Xem trường hợp thanh toán thất bại / hết hạn →
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+</div>
+
+<!-- Kết quả thanh toán: Thành công -->
+<section id="paymentSuccessBox" class="hidden space-y-3">
+  <div class="rounded-2xl p-4 bg-[#ECFDF5] border border-[#0F766E] text-center space-y-1.5">
+    <div class="w-11 h-11 mx-auto rounded-full bg-[#0F766E] text-white font-bold text-lg flex items-center justify-center">✓</div>
+    <h2 class="text-base font-extrabold text-[#0F766E]">Đặt cọc thành công!</h2>
+    <p class="text-xs text-[#115E59]">Đã nhận {{ booking.deposit_required_vnd | vnd }} tiền cọc 50%. Phòng {{ room.code if room else '' }} đã được xác nhận cho bạn.</p>
+  </div>
+  <div class="bg-white rounded-2xl border border-[#DCE3EC] p-3.5 text-xs space-y-1.5">
+    <div class="font-bold text-[#0F172A]">Mã cửa 6 số sẽ gửi lúc {{ booking.code_deliver_at.strftime('%H:%M') if booking.code_deliver_at else 'trước giờ nhận 15 phút' }}</div>
+    <p class="text-[#475569]">Hệ thống gửi mã qua SMS/Zalo trước giờ nhận phòng 15 phút và hiển thị trong chi tiết đặt phòng.</p>
+  </div>
+  <a href="/bookings/{{ booking.booking_code }}" class="w-full inline-flex items-center justify-center min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm">
+    Xem chi tiết đặt phòng &amp; Mã cửa →
+  </a>
+</section>
+
+<!-- Kết quả thanh toán: Thất bại / Hết hạn -->
+<section id="paymentFailedBox" class="hidden space-y-3">
+  <div class="rounded-2xl p-4 bg-[#FEF2F2] border border-[#DC2626] text-center space-y-1.5">
+    <div class="w-11 h-11 mx-auto rounded-full bg-[#DC2626] text-white font-bold text-lg flex items-center justify-center">!</div>
+    <h2 class="text-base font-extrabold text-[#B91C1C]">Thanh toán chưa thành công</h2>
+    <p class="text-xs text-[#991B1B]">Giao dịch chưa được ghi nhận hoặc đã quá thời gian giữ phòng 10 phút.</p>
+  </div>
+  <div class="rounded-2xl p-3.5 bg-[#FEF3C7] border border-[#F59E0B] text-xs text-[#92400E] space-y-1">
+    <div class="font-bold">Nếu bạn đã chuyển khoản tiền?</div>
+    <p>Trường hợp tiền về muộn và phòng đã có khách khác đặt, hệ thống chuyển sang Cần đối soát để hoàn cọc. Bấm Gọi QL nếu cần hỗ trợ ngay.</p>
+  </div>
+  <button type="button" onclick="retryCheckout()" class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white font-bold text-sm">
+    Thử thanh toán lại →
+  </button>
+</section>
+
+<script>
+  let currentIntentCode = null;
+  let isAgeVerified = {{ 'true' if booking.age_check_status == 'VERIFIED_ADULT' else 'false' }};
+  let passChannel = {{ (pass_recipient.delivery_channel if pass_recipient else '') | tojson }};
+  let isPassVerified = {{ 'true' if pass_recipient else 'false' }};
+
+  const PASS_REGEX_EMAIL = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  const PASS_REGEX_PHONE = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/;
+  const PASS_REGEX_OTP = /^[0-9]{6}$/;
+
+  function normalizePassPhone(raw) {
+    const s = raw.trim().replace(/[\s.-]+/g, '');
+    return s.startsWith('+84') ? '0' + s.slice(3) : s;
+  }
+
+  function refreshDepositButtonState() {
+    document.getElementById('btnStartDeposit').disabled = !(isAgeVerified && isPassVerified);
+  }
+
+  function selectPassChannel(ch) {
+    passChannel = ch;
+    isPassVerified = false;
+    refreshDepositButtonState();
+    document.querySelectorAll('.pass-ch-btn').forEach(b => {
+      const active = b.dataset.ch === ch;
+      b.className = 'pass-ch-btn min-h-[40px] rounded-xl border text-xs font-bold transition ' + (
+        active ? 'bg-[#0F766E] text-white border-[#0F766E]' : 'bg-white border-[#DCE3EC] text-[#0F172A] hover:border-[#0F766E]'
+      );
+    });
+    document.getElementById('passRecipientWrap').classList.remove('hidden');
+    document.getElementById('passOtpInputRow').classList.remove('hidden');
+    document.getElementById('passOtpStatus').classList.add('hidden');
+    document.getElementById('passOtpDemoHint').classList.add('hidden');
+    const badge = document.getElementById('passVerifiedBadge');
+    badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] text-[#64748B]';
+    badge.textContent = 'Chưa xác thực';
+
+    const lbl = document.getElementById('passRecipientLabel');
+    const inp = document.getElementById('passRecipientInput');
+    if (ch === 'EMAIL') {
+      lbl.textContent = 'Email nhận mã cửa';
+      inp.placeholder = 'nguoinhan@domain.com';
+    } else {
+      lbl.textContent = `Số điện thoại ${ch} nhận mã cửa`;
+      inp.placeholder = '09xxxxxxxx';
+    }
+    inp.focus();
+  }
+
+  function onPassRecipientChanged() {
+    isPassVerified = false;
+    refreshDepositButtonState();
+    document.getElementById('passOtpInputRow').classList.remove('hidden');
+    const badge = document.getElementById('passVerifiedBadge');
+    badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F1F5F9] text-[#64748B]';
+    badge.textContent = 'Chưa xác thực';
+  }
+
+  function validatePassInput(ch, raw) {
+    if (!ch) return 'Vui lòng chọn kênh nhận mã (Email, SMS hoặc Zalo).';
+    if (ch === 'EMAIL') {
+      return PASS_REGEX_EMAIL.test(raw.trim()) ? null : 'Email nhận mã không đúng định dạng.';
+    }
+    return PASS_REGEX_PHONE.test(normalizePassPhone(raw)) ? null : 'Số điện thoại nhận mã không hợp lệ (10 số VN).';
+  }
+
+  async function sendPassRecipientOtp() {
+    const raw = (document.getElementById('passRecipientInput').value || '').trim();
+    const statusBox = document.getElementById('passOtpStatus');
+    const demoHint = document.getElementById('passOtpDemoHint');
+    const errMsg = validatePassInput(passChannel, raw);
+    if (errMsg) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = errMsg;
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    const targetVal = passChannel === 'EMAIL' ? raw.toLowerCase() : normalizePassPhone(raw);
+    const resp = await fetch('/api/v1/bookings/{{ booking.booking_code }}/pass-recipient/otp/send', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ channel: passChannel, recipient: targetVal })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = (data.detail && data.detail.message_vi) || 'Không thể gửi mã OTP.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    document.getElementById('passOtpInputRow').classList.remove('hidden');
+    if (data.demo_otp) {
+      demoHint.textContent = `Mã OTP thử nghiệm: ${data.demo_otp}`;
+      demoHint.classList.remove('hidden');
+    } else {
+      demoHint.classList.add('hidden');
+    }
+    statusBox.className = 'text-xs font-semibold text-[#0F766E]';
+    statusBox.textContent = data.message_vi;
+    statusBox.classList.remove('hidden');
+  }
+
+  async function verifyPassRecipientOtp() {
+    const raw = (document.getElementById('passRecipientInput').value || '').trim();
+    const otp = (document.getElementById('passOtpCode').value || '').trim();
+    const statusBox = document.getElementById('passOtpStatus');
+    const errMsg = validatePassInput(passChannel, raw);
+    if (errMsg) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = errMsg;
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    if (!PASS_REGEX_OTP.test(otp)) {
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = 'Mã OTP phải gồm đúng 6 chữ số.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    const targetVal = passChannel === 'EMAIL' ? raw.toLowerCase() : normalizePassPhone(raw);
+    const resp = await fetch('/api/v1/bookings/{{ booking.booking_code }}/pass-recipient/otp/verify', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ channel: passChannel, recipient: targetVal, otp_code: otp })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      isPassVerified = false;
+      refreshDepositButtonState();
+      statusBox.className = 'text-xs font-semibold text-[#B91C1C]';
+      statusBox.textContent = (data.detail && data.detail.message_vi) || 'Xác thực OTP thất bại.';
+      statusBox.classList.remove('hidden');
+      return;
+    }
+    isPassVerified = true;
+    const badge = document.getElementById('passVerifiedBadge');
+    badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]';
+    badge.textContent = 'Đã xác thực OTP';
+    statusBox.className = 'text-xs font-semibold text-[#0F766E]';
+    statusBox.textContent = data.message_vi;
+    statusBox.classList.remove('hidden');
+    refreshDepositButtonState();
+  }
+
+  function openCccdPicker() {
+    const chk = document.getElementById('cccdConsent');
+    const resBox = document.getElementById('cccdResult');
+    if (!chk.checked) {
+      resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#FEF2F2] text-[#B91C1C]';
+      resBox.textContent = 'Vui lòng tích ô đồng ý xử lý ảnh CCCD phía trên trước khi chọn ảnh.';
+      chk.focus();
+      return;
+    }
+    document.getElementById('cccdFileInput').click();
+  }
+
+  async function uploadCccdStream(file, scenarioHint = null) {
+    const resBox = document.getElementById('cccdResult');
+    if (!scenarioHint && !document.getElementById('cccdConsent').checked) {
+      resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#FEF2F2] text-[#B91C1C]';
+      resBox.textContent = 'Vui lòng xác nhận đồng ý xử lý ảnh CCCD trước khi gửi.';
+      resBox.setAttribute('role', 'alert');
+      return;
+    }
+    resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#F0FDFA] text-[#0F766E]';
+    resBox.textContent = 'Đang kiểm tra thông tin CCCD, vui lòng chờ trong giây lát...';
+    let bytes;
+    if (file) {
+      bytes = await file.arrayBuffer();
+    } else {
+      bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]).buffer;
+    }
+    const headers = {'Content-Type': file?.type || 'image/jpeg'};
+    if (!scenarioHint) headers['X-CCCD-Consent-Version'] = document.getElementById('cccdConsent').dataset.consentVersion;
+    if (scenarioHint) headers['X-Sandbox-Cccd-Scenario'] = scenarioHint;
+
+    try {
+      const resp = await fetch('/api/v1/bookings/{{ booking.booking_code }}/verify-age', {
+        method: 'POST',
+        headers,
+        body: bytes
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        isAgeVerified = false;
+        resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#FEF2F2] text-[#B91C1C]';
+        resBox.textContent = (data.detail && data.detail.message_vi) || `Xác minh thất bại (HTTP ${resp.status}).`;
+        refreshDepositButtonState();
+        return;
+      }
+      isAgeVerified = true;
+      resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#ECFDF5] text-[#0F766E]';
+      resBox.textContent = data.message_vi;
+      const exBox = document.getElementById('cccdExtractedBox');
+      if (data.extracted_info && exBox) {
+        document.getElementById('ocrFullName').textContent = data.extracted_info.full_name || '—';
+        document.getElementById('ocrDob').textContent = data.extracted_info.date_of_birth || '—';
+        document.getElementById('ocrDocNum').textContent = data.extracted_info.masked_document_number || '—';
+        document.getElementById('ocrGender').textContent = data.extracted_info.gender_vi || '—';
+        exBox.classList.remove('hidden');
+      }
+      refreshDepositButtonState();
+    } catch (e) {
+      isAgeVerified = false;
+      resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-[#FEF2F2] text-[#B91C1C]';
+      resBox.textContent = 'Có lỗi kết nối khi đọc ảnh CCCD. Vui lòng thử lại.';
+      refreshDepositButtonState();
+    }
+  }
+
+  function simulateCccd(hint) {
+    uploadCccdStream(null, hint);
+  }
+
+  let depositPollTimer = null;
+
+  function startDepositPolling() {
+    if (depositPollTimer) return;
+    depositPollTimer = setInterval(async () => {
+      try {
+        const r = await fetch('/api/v1/bookings/{{ booking.booking_code }}');
+        if (!r.ok) return;
+        const b = await r.json();
+        if (b.deposit_status === 'PAID') {
+          clearInterval(depositPollTimer);
+          depositPollTimer = null;
+          document.getElementById('verifySection').classList.add('hidden');
+          document.getElementById('reviewSection').classList.add('hidden');
+          document.getElementById('paymentSuccessBox').classList.remove('hidden');
+        }
+      } catch (e) {}
+    }, 3000);
+  }
+
+  async function startDepositAndPay() {
+    const err = document.getElementById('payErr');
+    err.classList.add('hidden');
+    const resp = await fetch('/api/v1/bookings/{{ booking.booking_code }}/deposit-intents', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) {
+      err.textContent = (data.detail && data.detail.message_vi) || 'Không thể giữ phòng.';
+      err.classList.remove('hidden');
+      return;
+    }
+    currentIntentCode = data.intent_code;
+    document.getElementById('holdBadge').className = 'px-2.5 py-1 rounded-lg font-mono font-bold bg-[#FEF3C7] text-[#B45309] shrink-0';
+    document.getElementById('holdBadge').textContent = 'Đang giữ 10 phút';
+    document.getElementById('intentCodeDisplay').textContent = currentIntentCode;
+    if (data.vietqr_url) {
+      document.getElementById('sepayQrImg').src = data.vietqr_url;
+      document.getElementById('sepayBankCode').textContent = data.bank_code || '—';
+      document.getElementById('sepayAccNum').textContent = data.account_number || '—';
+      document.getElementById('sepayAccName').textContent = data.account_name || '—';
+      document.getElementById('sepayQrBox').classList.remove('hidden');
+      startDepositPolling();
+    }
+    document.getElementById('btnStartDeposit').classList.add('hidden');
+    document.getElementById('checkoutHoldBox').classList.remove('hidden');
+  }
+
+  async function simulateDepositSuccess() {
+    const resp = await fetch(`/api/v1/sandbox/payments/${currentIntentCode}/simulate-webhook`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        amount_vnd: {{ booking.deposit_required_vnd }}
+      })
+    });
+    const data = await resp.json();
+    if (resp.ok && (data.status === 'DEPOSIT_CONFIRMED' || data.status === 'CONFIRMED')) {
+      document.getElementById('verifySection').classList.add('hidden');
+      document.getElementById('reviewSection').classList.add('hidden');
+      document.getElementById('paymentSuccessBox').classList.remove('hidden');
+      return;
+    }
+    showPaymentFailed();
+  }
+
+  function showPaymentFailed() {
+    document.getElementById('verifySection').classList.add('hidden');
+    document.getElementById('reviewSection').classList.add('hidden');
+    document.getElementById('paymentFailedBox').classList.remove('hidden');
+  }
+
+  function retryCheckout() {
+    document.getElementById('paymentFailedBox').classList.add('hidden');
+    document.getElementById('verifySection').classList.remove('hidden');
+    document.getElementById('reviewSection').classList.remove('hidden');
+  }
+</script>
+{% endblock %}
+
+{% block bottom_nav %}{% endblock %}

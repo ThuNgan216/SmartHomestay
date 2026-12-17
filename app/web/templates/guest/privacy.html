@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Quyền riêng tư & Dữ liệu cá nhân — Smart Homestay{% endblock %}
+
+{% block content %}
+<div class="space-y-3.5 pb-6">
+  <div class="flex items-center justify-between gap-2">
+    <h1 class="text-base font-extrabold text-[#0F172A]">Quyền riêng tư (Luật 91/2025/QH15)</h1>
+    <a href="/" class="inline-flex items-center px-3 min-h-[44px] rounded-xl border border-[#DCE3EC] bg-white text-xs font-bold">Trang chủ</a>
+  </div>
+
+  {% if current_user.debt_blocked %}
+  <section role="alert" class="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 text-xs text-[#991B1B] space-y-1">
+    <p class="font-extrabold">Tài khoản đang tạm khóa đặt phòng mới (OVERDUE_DEBT)</p>
+    <p>Bạn còn khoản thanh toán 50% còn lại quá hạn. Vui lòng tất toán tại trang chi tiết lượt đặt để tự động mở khóa.</p>
+  </section>
+  {% endif %}
+
+  <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2 text-xs text-[#475569] shadow-sm">
+    <p class="font-extrabold text-[#0F172A]">Chính sách lưu trữ dữ liệu 12 tháng đã duyệt</p>
+    <p class="leading-relaxed">
+      Hồ sơ đặt phòng và danh sách người ở cùng được lưu trữ <strong>12 tháng</strong> kể từ ngày trả phòng theo chính sách
+      homestay đã phê duyệt, sau đó tự động ẩn danh hóa (chứng từ kế toán được giữ theo quy định pháp luật).
+    </p>
+    <p><strong>Tài khoản:</strong> {{ current_user.full_name }} · <span class="font-mono">{{ current_user.phone }}</span></p>
+  </section>
+
+  <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+    <h2 class="text-sm font-extrabold text-[#0F172A]">Gửi yêu cầu quyền riêng tư</h2>
+    <div id="privAlert" role="alert" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
+    <form onsubmit="submitPrivacy(event)" class="space-y-2.5">
+      <select id="privType" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm">
+        <option value="VIEW">Xem dữ liệu cá nhân đang lưu</option>
+        <option value="UPDATE">Chỉnh sửa họ tên / số điện thoại</option>
+        <option value="WITHDRAW_CONSENT">Rút lại đồng ý xử lý dữ liệu</option>
+        <option value="DELETE_OR_RESTRICT">Yêu cầu xóa / ẩn danh hóa dữ liệu</option>
+      </select>
+      <input id="privName" type="text" placeholder="Họ tên mới (nếu chọn Chỉnh sửa)" class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <input id="privReason" type="text" placeholder="Ghi chú yêu cầu..." class="w-full min-h-[44px] rounded-xl border border-[#DCE3EC] px-3 text-sm" />
+      <button type="submit" class="w-full min-h-[48px] rounded-xl bg-[#0F766E] text-white text-sm font-extrabold">
+        Gửi yêu cầu
+      </button>
+    </form>
+  </section>
+</div>
+
+<script>
+async function submitPrivacy(e) {
+  e.preventDefault();
+  const r = await fetch('/api/v1/guests/me/privacy-requests', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      request_type: document.getElementById('privType').value,
+      new_full_name: document.getElementById('privName').value || null,
+      reason: document.getElementById('privReason').value || '',
+    })
+  });
+  const d = await r.json();
+  const box = document.getElementById('privAlert');
+  box.classList.remove('hidden');
+  if (!r.ok) {
+    box.className = 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3 text-xs font-semibold';
+    box.textContent = d.detail?.message_vi || 'Không thể xử lý yêu cầu.';
+    return;
+  }
+  box.className = 'rounded-xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E] p-3 text-xs font-semibold';
+  box.textContent = `Đã xử lý yêu cầu (${d.request_type}).`;
+}
+</script>
+{% endblock %}

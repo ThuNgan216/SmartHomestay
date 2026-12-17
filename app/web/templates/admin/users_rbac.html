@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Nhân sự &amp; Phân quyền — Smart Homestay</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body { background-color: #F4F6F9; color: #0F172A; font-family: 'Inter', sans-serif; overscroll-behavior: contain; }
+    h1, h2 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F4F6F9]">
+  <aside class="hidden md:flex w-[228px] shrink-0 bg-white border-r border-[#DCE3EC] flex-col justify-between sticky top-0 h-screen">
+    <div class="p-4 space-y-5">
+      <a href="/admin" class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-extrabold text-sm shrink-0">SH</span>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-[#0F172A] truncate">Smart Homestay</div>
+          <div class="text-[11px] text-[#64748B] truncate">Quản trị hệ thống</div>
+        </div>
+      </a>
+      <div class="space-y-1">
+        <a href="/admin" class="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC]">← Quay lại Bảng điều hành</a>
+        <div class="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-2 text-xs font-bold bg-[#ECFDF5] text-[#0F766E]">Nhân sự &amp; Phân quyền</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="sticky top-0 z-20 h-14 bg-white border-b border-[#DCE3EC] px-4 md:px-6 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs">
+        <a href="/admin" class="md:hidden px-2.5 py-1.5 rounded-lg border border-[#DCE3EC] font-bold text-[#0F172A]">← Quay lại</a>
+        <span class="text-[#64748B] hidden md:inline">Quản trị</span>
+        <span class="text-[#94A3B8] hidden md:inline">/</span>
+        <strong class="font-bold text-[#0F172A]">Nhân sự &amp; Phân quyền</strong>
+      </div>
+      <span class="text-xs text-[#64748B]">Chỉ dành cho Chủ Homestay</span>
+    </header>
+
+    <main class="max-w-[1000px] w-full p-3.5 md:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold text-[#0F172A]">Quản lý Nhân sự &amp; Phân quyền</h1>
+          <p class="text-xs text-[#64748B]">Tạo tài khoản nhân sự mới và điều chỉnh quyền chi tiết cho nhân sự nội bộ.</p>
+        </div>
+        <button type="button" onclick="toggleCreateForm()" class="px-4 min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold shadow-sm">
+          + Thêm nhân viên mới
+        </button>
+      </div>
+
+      <div id="rbacAlert" role="alert" class="hidden rounded-xl border p-3 text-xs font-semibold"></div>
+
+      <section id="createStaffSection" class="hidden rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#0F172A]">Tạo tài khoản nhân viên mới</h2>
+            <p class="text-xs text-[#64748B]">Tài khoản mới được gán quyền mặc định theo vai trò, có thể chỉnh lại ngay bên dưới sau khi tạo.</p>
+          </div>
+          <button type="button" onclick="toggleCreateForm(false)" class="px-3 min-h-[36px] rounded-lg border border-[#DCE3EC] text-xs font-semibold text-[#475569] hover:bg-[#F8FAFC]">Đóng</button>
+        </div>
+        <form id="createStaffForm" onsubmit="createStaff(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="newFullName" class="block text-xs font-semibold text-[#334155] mb-1">Họ và tên</label>
+            <input id="newFullName" type="text" required placeholder="Ví dụ: Trần Thị Lan" class="w-full min-h-[42px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F766E]" />
+          </div>
+          <div>
+            <label for="newRole" class="block text-xs font-semibold text-[#334155] mb-1">Vai trò</label>
+            <select id="newRole" class="w-full min-h-[42px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F766E]">
+              <option value="HOUSEKEEPING_STAFF">Nhân viên dọn phòng</option>
+              <option value="MANAGER">Quản lý</option>
+            </select>
+          </div>
+          <div>
+            <label for="newEmailOrPhone" class="block text-xs font-semibold text-[#334155] mb-1">Email hoặc SĐT đăng nhập</label>
+            <input id="newEmailOrPhone" type="text" required placeholder="staff2@smarthomestay.vn" class="w-full min-h-[42px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F766E]" />
+          </div>
+          <div>
+            <label for="newPhone" class="block text-xs font-semibold text-[#334155] mb-1">Số điện thoại liên hệ</label>
+            <input id="newPhone" type="tel" required placeholder="0901234569" class="w-full min-h-[42px] px-3 rounded-xl border border-[#DCE3EC] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F766E]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="newPassword" class="block text-xs font-semibold text-[#334155] mb-1">Mật khẩu đăng nhập (tối thiểu 12 ký tự)</label>
+            <div class="relative">
+              <input id="newPassword" type="password" required minlength="12" maxlength="100" placeholder="Nhập mật khẩu cho nhân viên" class="w-full min-h-[42px] pl-3 pr-11 rounded-xl border border-[#DCE3EC] bg-white text-sm text-[#0F172A] focus:outline-none focus:border-[#0F766E]" />
+              <button type="button" onclick="toggleStaffPwd()" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9]">
+                <svg id="staffPwdEyeOpen" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="staffPwdEyeClosed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.58 10.58a3 3 0 004.24 4.24M9.88 4.24A10.45 10.45 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17.27 17.27 0 01-4.13 5.19M6.23 6.23A17.27 17.27 0 002.25 12s3.75 7.5 9.75 7.5c1.56 0 3.01-.36 4.29-.97"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="sm:col-span-2 flex justify-end">
+            <button id="createStaffBtn" type="submit" class="px-5 min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold">
+              Tạo tài khoản nhân viên
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold text-[#0F172A]">Danh sách tài khoản nội bộ</h2>
+        <div class="space-y-3">
+          {% set role_labels = {'OWNER': 'Chủ cơ sở', 'MANAGER': 'Quản lý', 'HOUSEKEEPING_STAFF': 'Nhân viên dọn phòng'} %}
+          {% for u in users %}
+          <div class="rounded-xl border border-[#E2E8F0] p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-sm text-[#0F172A]">{{ u.full_name }}</span>
+                <span class="font-mono text-xs text-[#64748B]">({{ u.email_or_phone }})</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#ECFDF5] text-[#0F766E]">{{ role_labels.get(u.role, u.role) }}</span>
+            </div>
+            {% if u.role != 'OWNER' %}
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              {% for perm in all_perms %}
+              <label class="flex items-center gap-1.5 min-h-[36px] cursor-pointer">
+                <input type="checkbox" class="perm-{{ u.id }} accent-[#0F766E]" value="{{ perm }}" {% if perm in u.permissions %}checked{% endif %} />
+                <span class="font-mono text-[#334155]">{{ perm }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <button type="button" onclick="savePerms('{{ u.id }}')" class="px-4 min-h-[44px] rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold">
+              Lưu quyền chi tiết
+            </button>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function showRbacAlert(ok, msg) {
+      const box = document.getElementById('rbacAlert');
+      box.classList.remove('hidden');
+      box.className = ok
+        ? 'rounded-xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E] p-3 text-xs font-semibold'
+        : 'rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3 text-xs font-semibold';
+      box.textContent = msg;
+    }
+
+    function toggleCreateForm(forceState) {
+      const sec = document.getElementById('createStaffSection');
+      if (!sec) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : sec.classList.contains('hidden');
+      sec.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        document.getElementById('newFullName')?.focus();
+      }
+    }
+
+    function toggleStaffPwd() {
+      const inp = document.getElementById('newPassword');
+      const eyeOpen = document.getElementById('staffPwdEyeOpen');
+      const eyeClosed = document.getElementById('staffPwdEyeClosed');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      eyeOpen?.classList.toggle('hidden', show);
+      eyeClosed?.classList.toggle('hidden', !show);
+    }
+
+    async function createStaff(e) {
+      e.preventDefault();
+      const btn = document.getElementById('createStaffBtn');
+      const payload = {
+        full_name: (document.getElementById('newFullName')?.value || '').trim(),
+        role: document.getElementById('newRole')?.value || 'HOUSEKEEPING_STAFF',
+        email_or_phone: (document.getElementById('newEmailOrPhone')?.value || '').trim(),
+        phone: (document.getElementById('newPhone')?.value || '').trim(),
+        password: document.getElementById('newPassword')?.value || '',
+        permissions: null
+      };
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetch('/api/v1/admin/users', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const code = data?.detail?.error_code || '';
+          const msg = code === 'EMAIL_OR_PHONE_EXISTS'
+            ? 'Email hoặc số điện thoại đăng nhập này đã tồn tại.'
+            : (data?.detail?.message_vi || 'Không thể tạo tài khoản nhân viên. Vui lòng kiểm tra lại thông tin.');
+          showRbacAlert(false, msg);
+          return;
+        }
+        showRbacAlert(true, `Đã tạo tài khoản cho ${data.full_name} (${data.email_or_phone}). Đang tải lại danh sách...`);
+        setTimeout(() => window.location.reload(), 650);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function savePerms(uid) {
+      const checked = Array.from(document.querySelectorAll(`.perm-${uid}:checked`)).map(el => el.value);
+      const r = await fetch(`/api/v1/admin/users/${uid}/permissions`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ permissions: checked })
+      });
+      if (!r.ok) {
+        showRbacAlert(false, 'Không thể cập nhật quyền.');
+        return;
+      }
+      showRbacAlert(true, 'Đã cập nhật phân quyền và ghi Nhật ký thao tác.');
+    }
+  </script>
+</body>
+</html>

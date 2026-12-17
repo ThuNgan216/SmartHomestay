@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-13T02:00:00.000Z" agent="SmartHomestay-Generator" version="24.7.0" type="device">
+  <diagram id="diag_08b_state_ma_cua_thong_minh.drawio" name="08b - State Diagram Ma Cua 6 Chu So">
+    <mxGraphModel dx="1422" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1380" pageHeight="760" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" value="SƠ ĐỒ TRẠNG THÁI (STATE DIAGRAM 8B): VÒNG ĐỜI MÃ CỬA THÔNG MINH 6 CHỮ SỐ (MÃ CHECK-IN &amp; MÃ TẠM LẤY ĐỒ)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="15" width="1340" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="55" y="225" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="PENDING_SYNC
+(Đã sinh mã 6 số khác mã liền trước;
+Đang gửi đồng bộ xuống khóa)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="145" y="200" width="265" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="SYNC_FAILED
+(Lỗi kết nối khóa: Cảnh báo Quản lý +
+Hiện nút Gọi quản lý, chưa gửi mã)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="145" y="430" width="275" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="SYNCED (Đã đồng bộ)
+(Đủ điều kiện gửi mã cho khách ở T-15p;
+Chưa mở được cửa trước giờ nhận / khi phòng chưa READY)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="510" y="192" width="345" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="ACTIVATED (Đã kích hoạt mở cửa)
+(Đạt giờ hiệu lực VÀ phòng READY kích hoạt lần đầu;
+Tiếp tục mở cửa suốt khi OCCUPIED &amp; Chờ thanh toán)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="965" y="192" width="355" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="REVOKE_PENDING
+(Đang gửi lệnh thu hồi sớm trước hạn;
+Giữ khóa lịch phòng nếu khóa đang mất mạng)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#FEF3C7;strokeColor=#B45309;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="535" y="435" width="310" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="REVOKED (Đã thu hồi trước hạn)
+(Do hủy, đổi lịch, không đến, Đặt lại
+hoặc bấm Hoàn tất mã tạm)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="535" y="610" width="310" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="EXPIRED (Hết hiệu lực theo thời gian)
+(Đúng 15 phút sau giờ trả phòng hoặc hết giờ hẹn mã tạm;
+Khóa thật tự ngắt bằng RTC kể cả khi mất mạng)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=24;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.8;fontSize=12;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="965" y="495" width="355" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1128" y="650" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c3" target="c4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="Lỗi mạng / khóa" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c4" target="c5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="Thử đồng bộ lại OK" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c5" target="c6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="Khóa xác nhận đồng bộ" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c4" target="c6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="Đến giờ nhận nhưng phòng chưa READY
+[Giữ SYNCED + Báo Khách &amp; Quản lý]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c6" target="c6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="Chạm valid_from VÀ phòng READY
+(50% còn lại không chặn kích hoạt)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c6" target="c7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="Gia hạn đã thanh toán
+[Cập nhật valid_until mới]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c7" target="c7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c19" value="Hủy / Đổi lịch / Đặt lại mã" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c6" target="c8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c20" value="Hủy / Đặt lại / Hoàn tất mã tạm" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c7" target="c8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c21" value="Khách báo trả phòng sớm
+(thu hồi ngay để NV vào dọn bằng STAFF_CLEANING_PIN)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c7" target="c8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c22" value="Khóa xác nhận đã xóa mã" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c8" target="c9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c23" value="Chạm mốc valid_until
+(check_out + 15p / hết giờ hẹn)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c7" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c9" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#1E293B;fontSize=11;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="c10" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

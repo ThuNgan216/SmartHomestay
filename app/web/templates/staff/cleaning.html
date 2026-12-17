@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% block title %}Công việc dọn phòng — Smart Homestay{% endblock %}
+
+{% block header %}
+<header class="sticky top-0 z-30 bg-white border-b border-[#DCE3EC] safe-top">
+  <div class="w-full md:max-w-[960px] mx-auto px-3.5 md:px-6 pb-2.5 md:py-2.5 flex items-center justify-between gap-2">
+    <a href="/staff/cleaning" class="flex items-center gap-2 min-h-[44px] min-w-0">
+      <span class="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </span>
+      <span class="font-bold text-[15px] text-[#0F172A] truncate">Smart Homestay</span>
+    </a>
+    <div class="flex items-center gap-2 shrink-0">
+      <a id="staffCallMgrBtn" href="tel:{{ support_phone }}" class="hidden items-center gap-1.5 px-3 min-h-[36px] rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] text-xs font-bold text-[#0F172A]">
+        <svg class="w-3.5 h-3.5 text-[#0F766E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>Gọi quản lý</span>
+      </a>
+      <button id="staffLogoutBtn" type="button" onclick="logoutUser()" class="px-3 min-h-[36px] rounded-xl border border-[#DCE3EC] bg-[#F8FAFC] hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#B91C1C] text-xs font-semibold text-[#0F172A] transition">
+        Đăng xuất
+      </button>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+{% set room_photos = {'P101': '/static/images/room-studio-main.jpg', 'P102': '/static/images/room-studio-balcony.jpg', 'P201': '/static/images/room-studio-kitchen.png'} %}
+
+<div class="w-full md:max-w-[960px] mx-auto space-y-3.5 pb-6">
+  <!-- Thông báo phản hồi thao tác -->
+  <div id="staffAlert" role="alert" class="hidden rounded-2xl border p-3.5 text-xs font-semibold"></div>
+
+  <!-- MÀN NV01 / NV09: DANH SÁCH CÔNG VIỆC DỌN PHÒNG -->
+  <div id="staffViewList" class="space-y-3.5">
+    <section class="rounded-2xl bg-[#ECFDF5] border border-[#0F766E]/15 p-4 md:p-5 space-y-3 shadow-sm">
+      <div class="space-y-0.5">
+        <p class="text-[11px] uppercase tracking-wider text-[#0F766E] font-bold">VẬN HÀNH / NHÂN VIÊN</p>
+        <h1 class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Công việc dọn phòng</h1>
+        <p class="text-xs text-[#475569]">Công việc hôm nay · {{ current_user.full_name }}</p>
+      </div>
+      <div class="rounded-xl bg-white border border-[#DCE3EC] px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-bold text-[#0F172A]">
+        <span class="w-7 h-7 rounded-lg bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+        </span>
+        <span id="staffTaskCountText">{{ tasks | length }} phòng cần dọn</span>
+      </div>
+    </section>
+
+    {% if tasks %}
+      <div class="space-y-2.5">
+        <h2 class="text-sm font-extrabold text-[#0F172A]">Phòng được giao</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {% for t in tasks %}
+          <article id="task-{{ t.room_id }}" class="rounded-2xl bg-white border border-[#DCE3EC] p-3.5 space-y-3 shadow-sm flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <img src="{{ room_photos.get(t.room_code, '/static/images/room-studio-main.jpg') }}" alt="{{ t.room_name }}"
+                   class="w-full h-36 rounded-xl object-cover border border-[#E2E8F0]" />
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-lg font-extrabold text-[#0F172A]">{{ t.room_code }}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#92400E]">• Chờ dọn</span>
+              </div>
+              <div class="text-sm font-bold text-[#0F172A]">{{ t.room_name }}</div>
+              <div class="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 space-y-1 text-xs text-[#475569]">
+                <div class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>
+                  <span>Mở cửa bằng mã dọn phòng được cấp hoặc chìa cơ.</span>
+                </div>
+                <div>
+                  Mã lượt trước:
+                  {% if t.previous_code_cleared %}
+                    <strong class="text-[#0F766E]">Đã hết hạn / thu hồi</strong>
+                  {% else %}
+                    <strong class="text-[#B45309]">Chờ hết hạn ({{ t.previous_code_valid_until[11:16] if t.previous_code_valid_until else '---' }})</strong>
+                  {% endif %}
+                </div>
+                {% if t.next_checkin_at %}
+                <div>Khách kế tiếp nhận lúc: <strong class="font-mono text-[#0F172A]">{{ t.next_checkin_at[11:16] }}</strong></div>
+                {% endif %}
+              </div>
+            </div>
+
+            <button type="button" onclick='openStaffTask({{ t | tojson }})'
+                    class="w-full min-h-[48px] rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold transition">
+              Xem công việc {{ t.room_code }}
+            </button>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <!-- NV09. Không có phòng cần dọn -->
+      <div class="rounded-2xl bg-[#ECFDF5] border border-[#0F766E]/15 p-6 text-center space-y-2">
+        <span class="w-11 h-11 mx-auto rounded-2xl bg-white text-[#0F766E] flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+        </span>
+        <div class="text-xs font-bold text-[#0F766E]">• 0 phòng cần dọn</div>
+      </div>
+      <div class="rounded-2xl bg-white border border-[#DCE3EC] p-5 text-center space-y-1.5 shadow-sm">
+        <p class="text-sm font-extrabold text-[#0F172A]">Không có phòng cần dọn</p>
+        <p class="text-xs text-[#475569]">Chưa có công việc nào trong danh sách.</p>
+      </div>
+      <a href="/staff/cleaning" class="w-full inline-flex items-center justify-center min-h-[48px] rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold transition">
+        Làm mới danh sách
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- MÀN NV02: HƯỚNG DẪN MỞ CỬA -->
+  <div id="staffViewDoor" class="hidden space-y-3.5 max-w-[520px] mx-auto">
+    <button type="button" onclick="backToTaskList()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F766E]">
+      <span>←</span><span>Công việc hôm nay</span>
+    </button>
+    <div class="space-y-0.5">
+      <div class="text-xs font-bold text-[#0F766E]">01 / MỞ CỬA</div>
+      <h1 id="doorTitle" class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Vào phòng</h1>
+      <p class="text-xs text-[#475569]">Chọn cách mở cửa đã được cấp cho công việc này.</p>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 flex items-center justify-between shadow-sm">
+      <div>
+        <div id="doorRoomCode" class="font-mono text-lg font-extrabold text-[#0F172A]">---</div>
+        <div id="doorRoomName" class="text-xs text-[#475569]">---</div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#92400E]">• Chờ dọn</span>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-3 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>
+        </span>
+        <div>
+          <div class="text-sm font-bold text-[#0F172A]">Mã dọn phòng</div>
+          <p class="text-xs text-[#475569]">Nhập mã dọn phòng được cấp trên bàn phím của khóa.</p>
+        </div>
+      </div>
+      <div class="flex items-start gap-3 pt-2 border-t border-[#F1F5F9]">
+        <span class="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#0F766E] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h20"/><path d="M13 20V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/></svg>
+        </span>
+        <div>
+          <div class="text-sm font-bold text-[#0F172A]">Chìa cơ</div>
+          <p class="text-xs text-[#475569]">Nếu đã được cấp chìa cơ, dùng chìa để mở cửa.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+      <svg class="w-4 h-4 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span>Chỉ dùng mã dành cho nhân viên.</span>
+    </div>
+
+    <button type="button" onclick="goToChecklist()" class="w-full min-h-[48px] rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-bold transition">
+      Bắt đầu dọn phòng
+    </button>
+    <a href="tel:{{ support_phone }}" class="w-full inline-flex items-center justify-center min-h-[44px] text-xs font-bold text-[#0F766E]">
+      Không mở được cửa? Gọi quản lý
+    </a>
+  </div>
+
+  <!-- MÀN NV03: CHECKLIST ĐANG DỌN -->
+  <div id="staffViewChecklist" class="hidden space-y-3.5 max-w-[520px] mx-auto">
+    <button type="button" onclick="backToTaskList()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F766E]">
+      <span>←</span><span>Công việc hôm nay</span>
+    </button>
+    <div class="space-y-0.5">
+      <div class="text-xs font-bold text-[#0F766E]">02 / DỌN PHÒNG</div>
+      <h1 id="chkTitle" class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Đang dọn</h1>
+      <p class="text-xs text-[#475569]">Đánh dấu từng mục sau khi hoàn tất.</p>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 flex items-center justify-between shadow-sm">
+      <div>
+        <div id="chkRoomCode" class="font-mono text-lg font-extrabold text-[#0F172A]">---</div>
+        <div id="chkRoomName" class="text-xs text-[#475569]">---</div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">• Đang dọn</span>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 space-y-2 shadow-sm">
+      <div class="flex items-center justify-between text-xs font-bold">
+        <span class="text-[#0F172A]">Tiến độ kiểm tra</span>
+        <span id="chkProgressLabel" class="font-mono text-[#0F766E]">0 / 3</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+        <div id="chkProgressBar" class="h-full bg-[#0F766E] transition-all" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] px-4 py-2 divide-y divide-[#F1F5F9] shadow-sm">
+      <label class="py-3 flex items-center gap-3 cursor-pointer text-xs font-medium text-[#0F172A]">
+        <input type="checkbox" class="staff-chk w-5 h-5 rounded accent-[#0F766E]" onchange="updateChecklistProgress()" />
+        <span>Thay ga giường, vỏ gối và khăn tắm</span>
+      </label>
+      <label class="py-3 flex items-center gap-3 cursor-pointer text-xs font-medium text-[#0F172A]">
+        <input type="checkbox" class="staff-chk w-5 h-5 rounded accent-[#0F766E]" onchange="updateChecklistProgress()" />
+        <span>Kiểm tra khóa cửa và vệ sinh phòng</span>
+      </label>
+      <label class="py-3 flex items-center gap-3 cursor-pointer text-xs font-medium text-[#0F172A]">
+        <input type="checkbox" class="staff-chk w-5 h-5 rounded accent-[#0F766E]" onchange="updateChecklistProgress()" />
+        <span>Kiểm tra đồ khách bỏ quên</span>
+      </label>
+    </div>
+
+    <div class="space-y-1.5 pt-1">
+      <div id="chkRemainingHint" class="text-center text-xs text-[#64748B]">Còn 3 mục chưa kiểm tra</div>
+      <button id="btnGoConfirm" type="button" onclick="goToConfirm()" disabled
+              class="w-full min-h-[48px] rounded-2xl bg-[#0F766E] text-white text-sm font-bold disabled:bg-[#F1F5F9] disabled:text-[#64748B] disabled:border disabled:border-[#DCE3EC] transition">
+        Xem lại trước khi xác nhận
+      </button>
+    </div>
+  </div>
+
+  <!-- MÀN NV04: XÁC NHẬN ĐÃ DỌN XONG -->
+  <div id="staffViewConfirm" class="hidden space-y-3.5 max-w-[520px] mx-auto">
+    <button type="button" onclick="goToChecklist()" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F766E]">
+      <span>←</span><span>Quay lại checklist</span>
+    </button>
+    <div class="space-y-0.5">
+      <div class="text-xs font-bold text-[#0F766E]">03 / XÁC NHẬN</div>
+      <h1 class="text-[24px] leading-tight font-extrabold text-[#0F172A]">Xác nhận đã dọn xong</h1>
+      <p class="text-xs text-[#475569]">Kiểm tra lại các mục trước khi gửi xác nhận.</p>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] p-4 flex items-center justify-between shadow-sm">
+      <div>
+        <div id="cfmRoomCode" class="font-mono text-lg font-extrabold text-[#0F172A]">---</div>
+        <div id="cfmRoomName" class="text-xs text-[#475569]">---</div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#0F766E]">• 3/3 mục đã kiểm tra</span>
+    </div>
+
+    <div class="rounded-2xl bg-white border border-[#DCE3EC] px-4 py-2 divide-y divide-[#F1F5F9] text-xs font-medium text-[#0F172A] shadow-sm">
+      <div class="py-3 flex items-center gap-2.5"><span class="w-5 h-5 rounded bg-[#0F766E] text-white flex items-center justify-center font-bold">✓</span><span>Thay ga giường, vỏ gối và khăn tắm</span></div>
+      <div class="py-3 flex items-center gap-2.5"><span class="w-5 h-5 rounded bg-[#0F766E] text-white flex items-center justify-center font-bold">✓</span><span>Kiểm tra khóa cửa và vệ sinh phòng</span></div>
+      <div class="py-3 flex items-center gap-2.5"><span class="w-5 h-5 rounded bg-[#0F766E] text-white flex items-center justify-center font-bold">✓</span><span>Kiểm tra đồ khách bỏ quên</span></div>
+    </div>
+
+    <div class="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 flex items-start gap-2.5 text-xs">
+      <svg class="w-4 h-4 text-[#0F172A] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <div>
+        <div class="font-bold text-[#0F172A]">Dọn xong chưa có nghĩa là phòng sẵn sàng.</div>
+        <p class="text-[#475569]">Phòng chỉ mở lại khi mã cửa cũ hết hạn.</p>
+      </div>
+    </div>
+
+    <button id="btnConfirmCleaned" type="button" onclick="submitConfirmCleaned()"
+            class="w-full min-h-[48px] rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-sm font-extrabold transition">
+      Xác nhận đã dọn xong
+    </button>
+  </div>
+</div>
+
+<script>
+  let activeTask = null;
+
+  function setStaffView(view) {
+    ['staffViewList', 'staffViewDoor', 'staffViewChecklist', 'staffViewConfirm'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', id !== view);
+    });
+    const inFlow = view !== 'staffViewList';
+    document.getElementById('staffCallMgrBtn').classList.toggle('hidden', !inFlow);
+    document.getElementById('staffCallMgrBtn').classList.toggle('inline-flex', inFlow);
+    document.getElementById('staffLogoutBtn').classList.toggle('hidden', inFlow);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openStaffTask(task) {
+    activeTask = task;
+    document.getElementById('staffAlert').classList.add('hidden');
+    document.getElementById('doorTitle').textContent = `Vào phòng ${task.room_code}`;
+    document.getElementById('doorRoomCode').textContent = task.room_code;
+    document.getElementById('doorRoomName').textContent = task.room_name;
+    document.getElementById('chkTitle').textContent = `Đang dọn ${task.room_code}`;
+    document.getElementById('chkRoomCode').textContent = task.room_code;
+    document.getElementById('chkRoomName').textContent = task.room_name;
+    document.getElementById('cfmRoomCode').textContent = task.room_code;
+    document.getElementById('cfmRoomName').textContent = task.room_name;
+    document.querySelectorAll('.staff-chk').forEach(c => { c.checked = false; });
+    updateChecklistProgress();
+    setStaffView('staffViewDoor');
+  }
+
+  function backToTaskList() {
+    setStaffView('staffViewList');
+  }
+
+  function goToChecklist() {
+    setStaffView('staffViewChecklist');
+  }
+
+  function goToConfirm() {
+    setStaffView('staffViewConfirm');
+  }
+
+  function updateChecklistProgress() {
+    const chks = Array.from(document.querySelectorAll('.staff-chk'));
+    const done = chks.filter(c => c.checked).length;
+    const total = chks.length;
+    document.getElementById('chkProgressLabel').textContent = `${done} / ${total}`;
+    document.getElementById('chkProgressBar').style.width = `${Math.round((done / total) * 100)}%`;
+    const remain = total - done;
+    document.getElementById('chkRemainingHint').textContent = remain > 0 ? `Còn ${remain} mục chưa kiểm tra` : 'Đã kiểm tra đủ 3/3 mục';
+    document.getElementById('btnGoConfirm').disabled = remain > 0;
+  }
+
+  async function submitConfirmCleaned() {
+    if (!activeTask) return;
+    const btn = document.getElementById('btnConfirmCleaned');
+    const alertBox = document.getElementById('staffAlert');
+    btn.disabled = true;
+    btn.textContent = 'Đang xác nhận...';
+    try {
+      const res = await fetch(`/api/v1/staff/rooms/${activeTask.room_id}/confirm-cleaned`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      alertBox.classList.remove('hidden');
+      if (!res.ok) {
+        alertBox.className = 'rounded-2xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3.5 text-xs font-semibold';
+        alertBox.textContent = (data.detail && data.detail.message_vi) || 'Không thể xác nhận dọn phòng.';
+        btn.disabled = false;
+        btn.textContent = 'Xác nhận đã dọn xong';
+        return;
+      }
+      if (data.transitioned_to_ready) {
+        alertBox.className = 'rounded-2xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E] p-3.5 text-xs font-semibold';
+        alertBox.textContent = `Phòng ${activeTask.room_code} đã dọn xong và chuyển sang SẴN SÀNG.`;
+        const card = document.getElementById(`task-${activeTask.room_id}`);
+        if (card) card.remove();
+      } else {
+        alertBox.className = 'rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] p-3.5 text-xs font-semibold';
+        alertBox.textContent = `Đã ghi nhận dọn xong phòng ${activeTask.room_code}. Phòng sẽ mở lại ngay khi mã cửa cũ hết hạn.`;
+      }
+      btn.disabled = false;
+      btn.textContent = 'Xác nhận đã dọn xong';
+      setStaffView('staffViewList');
+    } catch (e) {
+      alertBox.classList.remove('hidden');
+      alertBox.className = 'rounded-2xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] p-3.5 text-xs font-semibold';
+      alertBox.textContent = 'Lỗi kết nối máy chủ.';
+      btn.disabled = false;
+      btn.textContent = 'Xác nhận đã dọn xong';
+    }
+  }
+</script>
+{% endblock %}
+
+{% block bottom_nav %}{% endblock %}
