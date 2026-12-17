@@ -8,7 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters.registry import get_adapters
-from app.adapters.sepay_payment import SePayPaymentAdapter
+from app.adapters.sepay_payment import (
+    SePayPaymentAdapter,
+    SePayWebhookAuthenticationError,
+    SePayWebhookPayloadError,
+)
+from app.config import get_settings
 from app.db.models import Booking
 from app.db.session import get_db, run_in_immediate_tx
 from app.services.access_code_service import AccessCodeService
@@ -25,18 +30,31 @@ async def handle_payment_webhook(
 ) -> dict:
     raw_body = await request.body()
     adapters = get_adapters()
+    selected_provider = get_settings().payment_provider
+    if provider.lower() != selected_provider:
+        raise HTTPException(status_code=404, detail={"error_code": "PAYMENT_PROVIDER_NOT_ACTIVE"})
     try:
-        if provider.lower() == "sepay":
-            verified = SePayPaymentAdapter().parse_and_verify_webhook(db, request.headers, raw_body)
+        if isinstance(adapters.payment, SePayPaymentAdapter):
+            verified = adapters.payment.parse_and_verify_webhook(db, request.headers, raw_body)
             if verified is None:
                 return {"success": True, "status": "IGNORED"}
         else:
             verified = adapters.payment.verify_webhook(request.headers, raw_body)
-    except ValueError:
+    except SePayWebhookAuthenticationError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail={"error_code": str(exc), "message_vi": "Không xác thực được webhook SePay.", "details": {}},
+        ) from exc
+    except SePayWebhookPayloadError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"error_code": str(exc), "message_vi": "Dữ liệu giao dịch SePay không hợp lệ.", "details": {}},
+        ) from exc
+    except ValueError as exc:
         raise HTTPException(
             status_code=401,
             detail={"error_code": "INVALID_WEBHOOK_SIGNATURE", "message_vi": "Chữ ký webhook không hợp lệ.", "details": {}},
-        )
+        ) from exc
 
     now = adapters.clock.now()
     pay_svc = PaymentService()
@@ -46,7 +64,7 @@ async def handle_payment_webhook(
         if booking is not None:
             AccessCodeService().issue_and_sync_checkin_code(db, booking, now)
     db.commit()
-    return res
+    return {"success": True, **res}
 
 
 @router.post("/locks/{provider}/unlock-events")

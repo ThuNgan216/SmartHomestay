@@ -13,8 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.email_smtp import is_smtp_configured, send_otp_email
 from app.adapters.registry import get_adapters
-from app.adapters.sepay_payment import build_sepay_vietqr_url
-from app.config import get_settings
+from app.adapters.sepay_payment import SePayPaymentAdapter
 from app.api.deps import require_role
 from app.config import get_settings
 from app.db.models import (
@@ -424,8 +423,7 @@ def create_deposit_intent(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"error_code": str(exc), "message_vi": str(exc), "details": {}})
 
-    sepay_url = build_sepay_vietqr_url(intent_code=intent.intent_code, amount_vnd=intent.expected_amount_vnd)
-    s = get_settings()
+    adapters = get_adapters()
     out = {
         "intent_code": intent.intent_code,
         "expected_purpose": intent.expected_purpose,
@@ -433,15 +431,8 @@ def create_deposit_intent(
         "hold_expires_at": booking.hold_expires_at.isoformat() if booking.hold_expires_at else None,
         "checkout_url": checkout_url,
     }
-    if sepay_url:
-        out.update(
-            {
-                "vietqr_url": sepay_url,
-                "bank_code": s.sepay_bank_code,
-                "account_number": s.sepay_account_number,
-                "account_name": s.sepay_account_name,
-            }
-        )
+    if isinstance(adapters.payment, SePayPaymentAdapter):
+        out.update(adapters.payment.checkout_metadata(intent.intent_code, intent.expected_amount_vnd))
     return out
 
 
@@ -528,24 +519,16 @@ def create_remaining_payment_intent(
     if intent is None:
         intent = PaymentService().create_unique_remaining_request(db, booking=booking, now=get_adapters().clock.now())
         db.commit()
-    url = get_adapters().payment.create_checkout_url(intent.intent_code, intent.expected_amount_vnd, "REMAINING_50")
-    sepay_url = build_sepay_vietqr_url(intent_code=intent.intent_code, amount_vnd=intent.expected_amount_vnd)
-    s = get_settings()
+    adapters = get_adapters()
+    url = adapters.payment.create_checkout_url(intent.intent_code, intent.expected_amount_vnd, "REMAINING_50")
     out = {
         "intent_code": intent.intent_code,
         "expected_purpose": intent.expected_purpose,
         "expected_amount_vnd": intent.expected_amount_vnd,
         "checkout_url": url,
     }
-    if sepay_url:
-        out.update(
-            {
-                "vietqr_url": sepay_url,
-                "bank_code": s.sepay_bank_code,
-                "account_number": s.sepay_account_number,
-                "account_name": s.sepay_account_name,
-            }
-        )
+    if isinstance(adapters.payment, SePayPaymentAdapter):
+        out.update(adapters.payment.checkout_metadata(intent.intent_code, intent.expected_amount_vnd))
     return out
 
 
@@ -687,13 +670,18 @@ def create_extension_payment_intent(
             status_code=400,
             detail={"error_code": str(exc), "message_vi": "Không thể tạo lệnh thanh toán gia hạn.", "details": {}},
         )
-    return {
+    result: dict[str, str | int] = {
         "extension_id": str(ext.id),
         "intent_code": intent.intent_code,
         "expected_purpose": intent.expected_purpose,
         "expected_amount_vnd": intent.expected_amount_vnd,
         "checkout_url": url,
+        "expected_check_out_at": ext.new_check_out_at.isoformat(),
     }
+    adapters = get_adapters()
+    if isinstance(adapters.payment, SePayPaymentAdapter):
+        result.update(adapters.payment.checkout_metadata(intent.intent_code, intent.expected_amount_vnd))
+    return result
 
 
 class LostItemSubmitIn(BaseModel):
@@ -758,12 +746,16 @@ def create_debt_settlement_intent(
             status_code=409,
             detail={"error_code": str(exc), "message_vi": "Lượt đặt không có khoản nợ quá hạn cần tất toán.", "details": {}},
         )
-    return {
+    result: dict[str, str | int] = {
         "intent_code": intent.intent_code,
         "expected_purpose": intent.expected_purpose,
         "expected_amount_vnd": intent.expected_amount_vnd,
         "checkout_url": url,
     }
+    adapters = get_adapters()
+    if isinstance(adapters.payment, SePayPaymentAdapter):
+        result.update(adapters.payment.checkout_metadata(intent.intent_code, intent.expected_amount_vnd))
+    return result
 
 
 class StayGuestIn(BaseModel):

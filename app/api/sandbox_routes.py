@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters.mock.mock_clock import SimulatedClock
+from app.adapters.mock.mock_payment import MockPaymentGatewayAdapter
 from app.adapters.registry import get_adapters
 from app.config import VN_TZ
 from app.db.models import Booking, PaymentIntent, Room
@@ -101,6 +102,8 @@ def simulate_payment_webhook(
         raise HTTPException(status_code=404, detail={"error_code": "BOOKING_NOT_FOUND", "message_vi": "Không thấy lượt đặt.", "details": {}})
 
     adapters = get_adapters()
+    if not isinstance(adapters.payment, MockPaymentGatewayAdapter):
+        raise HTTPException(status_code=409, detail="Thanh toán mô phỏng đã bị tắt khi dùng SePay.")
     now = adapters.clock.now()
     payload = {
         "provider_txn_id": body.provider_txn_id or f"MOCK-TXN-{uuid.uuid4().hex[:8].upper()}",

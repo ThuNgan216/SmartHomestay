@@ -163,6 +163,18 @@ description: "Danh sách tác vụ triển khai chi tiết (tasks.md) cho hệ t
 
 ---
 
+## Phase 11: Kết nối thanh toán chuyển khoản thật qua SePay
+
+**Mục tiêu**: Dùng adapter SePay thay cho adapter giả lập khi được cấu hình, sinh QR điền sẵn số tiền và mã lệnh thu, xác thực webhook bằng HMAC-SHA256, đối chiếu đúng tài khoản, lệnh thu và số tiền, đồng thời giữ giao dịch lũy đẳng.
+
+- [x] T056 [P] Viết kiểm thử SePay cho QR động, HMAC đúng/sai và timestamp phát lại, tài khoản nhận sai, số tiền sai, giao dịch đến muộn và webhook lặp trong `tests/integration/test_sepay_live_payments.py`
+- [x] T057 Bổ sung cấu hình `PAYMENT_PROVIDER=sepay`, HMAC-SHA256 bắt buộc ở production, khóa sandbox khi dùng thanh toán thật và chọn đúng adapter trong `app/config.py` và `app/adapters/registry.py`
+- [x] T058 Hoàn thiện `SePayPaymentAdapter` và `app/api/webhook_routes.py`: QR động, xác thực chữ ký trên raw body, chống phát lại, ánh xạ giao dịch từ SePay, xử lý tiền sai/tiền muộn theo PaymentService và phản hồi webhook đúng hợp đồng
+- [x] T059 Kết nối QR SePay cho tiền cọc, 50% còn lại, phí gia hạn và tất toán nợ trong `app/api/public_routes.py` cùng giao diện khách; cập nhật `.env.example`, hợp đồng tích hợp và `quickstart.md`
+- [x] T060 Chạy kiểm tra chất lượng: `ruff check app tests` đạt, `mypy app` đạt, toàn bộ `pytest` đạt **82 passed, 1 skipped**; bài PostgreSQL bị bỏ qua do không có `TEST_POSTGRES_DSN` trong môi trường hiện tại. Hướng dẫn đã ghi rõ cấu hình tài khoản và webhook thật còn cần nhập trong Northflank. Chưa chạy giao dịch ngân hàng thật.
+
+---
+
 ## Phụ thuộc & Thứ tự Thực hiện (Dependencies & Execution Order)
 
 1. **Thứ tự bắt buộc**: `Phase 1 (Setup)` → `Phase 2 (Foundational: DB, Auth/RBAC, Mock, Worker)` → `Phase 3 [US1] (Cọc 50% MVP)` → `Phase 4 [US2] (Mã 6 số, Tự check-in & Thu 50% còn lại MVP)`.

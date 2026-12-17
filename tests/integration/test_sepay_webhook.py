@@ -3,10 +3,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import get_settings
+from app.adapters.mock.mock_clock import SimulatedClock
+from app.adapters.registry import reset_adapters
+from app.config import VN_TZ, get_settings
 from app.db.models import Room
 from app.db.session import db_session_scope
 
@@ -57,12 +61,21 @@ def test_sepay_vietqr_and_webhook_deposit_idempotent(
         )
         assert v_res.status_code == 200
 
+        # Chuyển bộ điều hợp sang SePay sau bước xác minh tuổi bằng OCR giả lập.
+        monkeypatch.setenv("PAYMENT_PROVIDER", "sepay")
+        monkeypatch.setenv("SEPAY_WEBHOOK_AUTH_MODE", "api_key")
+        get_settings.cache_clear()
+        adapters = reset_adapters()
+        test_clock = SimulatedClock()
+        test_clock.set_time(datetime(2026, 12, 22, 9, 45, tzinfo=VN_TZ))
+        adapters.clock = test_clock
+
         dep = client.post(f"/api/v1/bookings/{bcode}/deposit-intents")
         assert dep.status_code == 200
         dep_data = dep.json()
         intent_code = dep_data["intent_code"]
         amount = dep_data["expected_amount_vnd"]
-        assert "https://qr.sepay.vn/img?" in dep_data["vietqr_url"]
+        assert dep_data["vietqr_url"].startswith("https://vietqr.app/img?")
         assert dep_data["bank_code"] == "MB"
 
         # 1. Sai API Key -> 401

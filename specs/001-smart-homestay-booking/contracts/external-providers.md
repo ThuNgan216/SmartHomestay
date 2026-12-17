@@ -33,7 +33,12 @@ Tài liệu này quy định hợp đồng giao tiếp với các dịch vụ/th
   - `amount_vnd`: Số tiền thực tế khách đã chuyển.
   - `provider_paid_at`: Thời điểm khách thực sự hoàn tất thanh toán phía ngân hàng/cổng (tách biệt hoàn toàn với thời điểm máy chủ nhận webhook).
 - **Chế độ giả lập (`MockPaymentGatewayAdapter`)**: Trang thanh toán giả lập ký HMAC chuẩn trên `raw_body`, cho phép kiểm thử đầy đủ: thanh toán đúng, sai chữ ký, lặp webhook, lệch số tiền/loại khoản thu, khách trả đúng hạn nhưng webhook đến trễ (khi phòng còn trống vs khi phòng đã cấp cho khách khác), và khách trả tiền muộn sau khi hết hạn giữ chỗ.
-- **Khi tích hợp thật (`RealPaymentGatewayAdapter`)**: Tích hợp cổng thanh toán thực tế (PayOS / VNPay / VietQR), dùng khóa bí mật cổng để kiểm tra chữ ký HMAC-SHA256 của `raw_body` và ánh xạ timestamp giao dịch ngân hàng vào `provider_paid_at`.
+- **Khi tích hợp SePay (`SePayPaymentAdapter`)**:
+  - Tạo ảnh QR động VietQR từ `https://vietqr.app/img` với số tài khoản, mã ngân hàng, số tiền và `intent_code` do máy chủ tạo. QR điền sẵn số tiền và nội dung chuyển khoản; ứng dụng ngân hàng có thể cho người dùng sửa, vì vậy máy chủ vẫn phải đối chiếu đúng số tiền trước khi xác nhận.
+  - Nhận JSON webhook có `id`, `transactionDate`, `transferType`, `transferAmount`, `code` và `content`; chỉ xử lý giao dịch tiền vào, lấy `id` làm mã giao dịch duy nhất và ánh xạ mã lệnh thu từ `code`/`content` về `PaymentIntent`.
+  - Production bắt buộc dùng `X-SePay-Signature` HMAC-SHA256 trên chuỗi `{timestamp}.{raw_body}` cùng `X-SePay-Timestamp`, so sánh chữ ký constant-time và từ chối timestamp lệch quá 5 phút. API Key chỉ hỗ trợ để tương thích môi trường thử nghiệm, không được dùng khi production.
+  - Trả HTTP `200` cùng JSON `{"success": true}` sau khi đã xử lý hoặc bỏ qua lũy đẳng. Mã giao dịch được lưu theo `UNIQUE (provider_name, provider_txn_id)`; sai số tiền chuyển sang `NEEDS_RECONCILIATION`.
+  - Tài liệu tham khảo chính thức: [Tạo QR động](https://developer.sepay.vn/vi/sepay-webhooks/tao-qr-va-form-thanh-toan), [xác thực webhook](https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc), [payload và phản hồi webhook](https://docs.sepay.vn/tich-hop-webhooks.html).
 
 ### 2.3. `SmartLockPort` (Quản lý 3 Trạng thái `SYNCED` / `ACTIVATED` / `REVOKED` & Năng lực Khóa Vật lý)
 - **Khai báo năng lực thiết bị (`LockCapabilities`)**:

@@ -39,6 +39,8 @@ class Settings:
     sepay_bank_code: str = ""
     sepay_account_number: str = ""
     sepay_account_name: str = ""
+    sepay_webhook_auth_mode: str = "hmac_sha256"
+    sepay_webhook_hmac_secret: str = ""
     sepay_webhook_api_key: str = ""
 
     @property
@@ -47,15 +49,32 @@ class Settings:
 
     @property
     def is_sepay_configured(self) -> bool:
-        return bool(self.sepay_bank_code and self.sepay_account_number and self.sepay_webhook_api_key)
+        if not (self.sepay_bank_code and self.sepay_account_number):
+            return False
+        if self.sepay_webhook_auth_mode == "hmac_sha256":
+            return bool(self.sepay_webhook_hmac_secret)
+        if self.sepay_webhook_auth_mode == "api_key":
+            return bool(self.sepay_webhook_api_key)
+        return False
 
     @property
     def is_sandbox_enabled(self) -> bool:
-        """Chỉ bật /sandbox và adapter giả lập ở môi trường development hoặc test."""
-        return self.app_env in ("development", "test")
+        """Chỉ bật sandbox cho thanh toán giả lập ở development hoặc test."""
+        return self.app_env in ("development", "test") and self.payment_provider == "mock"
 
     def validate_startup_security(self) -> None:
         """Khóa cứng chặn mọi cấu hình giả lập khi chạy ở môi trường production."""
+        if self.payment_provider not in {"mock", "sepay"}:
+            raise RuntimeError("Lỗi cấu hình: PAYMENT_PROVIDER chỉ nhận 'mock' hoặc 'sepay'.")
+        if self.payment_provider == "sepay":
+            if self.sepay_webhook_auth_mode not in {"hmac_sha256", "api_key"}:
+                raise RuntimeError(
+                    "Lỗi cấu hình: SEPAY_WEBHOOK_AUTH_MODE chỉ nhận 'hmac_sha256' hoặc 'api_key'."
+                )
+            if not self.is_sepay_configured:
+                raise RuntimeError(
+                    "Lỗi cấu hình SePay: cần SEPAY_BANK_CODE, SEPAY_ACCOUNT_NUMBER và bí mật webhook theo phương thức đã chọn."
+                )
         if self.app_env == "production":
             for name, val in [
                 ("CCCD_PROVIDER", self.cccd_provider),
@@ -70,6 +89,14 @@ class Settings:
             if "sqlite" in self.database_url.lower():
                 raise RuntimeError(
                     "Lỗi bảo mật khởi động: Môi trường production bắt buộc sử dụng PostgreSQL."
+                )
+            if self.payment_provider != "sepay":
+                raise RuntimeError(
+                    "Lỗi bảo mật khởi động: Production bắt buộc dùng PAYMENT_PROVIDER=sepay."
+                )
+            if self.sepay_webhook_auth_mode != "hmac_sha256":
+                raise RuntimeError(
+                    "Lỗi bảo mật khởi động: Production bắt buộc xác thực webhook SePay bằng HMAC-SHA256."
                 )
             try:
                 cccd_key = bytes.fromhex(self.cccd_encryption_key_hex)
@@ -132,6 +159,8 @@ def get_settings() -> Settings:
         sepay_bank_code=os.getenv("SEPAY_BANK_CODE", "").strip(),
         sepay_account_number=os.getenv("SEPAY_ACCOUNT_NUMBER", "").strip(),
         sepay_account_name=os.getenv("SEPAY_ACCOUNT_NAME", "").strip(),
+        sepay_webhook_auth_mode=os.getenv("SEPAY_WEBHOOK_AUTH_MODE", "hmac_sha256").strip().lower(),
+        sepay_webhook_hmac_secret=os.getenv("SEPAY_WEBHOOK_HMAC_SECRET", "").strip(),
         sepay_webhook_api_key=os.getenv("SEPAY_WEBHOOK_API_KEY", "").strip(),
     )
     s.validate_startup_security()

@@ -27,7 +27,7 @@ def test_send_otp_and_checkin_pin_via_smtp(monkeypatch: pytest.MonkeyPatch) -> N
             self.tls = False
             self.logged_in = False
 
-        def __enter__(self) -> "FakeSMTP":
+        def __enter__(self) -> FakeSMTP:
             return self
 
         def __exit__(self, *args) -> None:
