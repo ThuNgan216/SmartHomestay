@@ -70,7 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(webhook_router)
     app.include_router(web_router)
 
-    # Khóa cứng /sandbox ở môi trường production
+    # Chỉ mở /sandbox ở development, test hoặc staging dùng thanh toán giả lập.
     if settings.is_sandbox_enabled:
         from app.api.sandbox_routes import router as sandbox_router
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import secrets
 import sys
 import uuid
 from datetime import datetime, timedelta
@@ -36,7 +37,14 @@ from app.services.auth_service import AuthService
 from app.services.pin_crypto import hash_pin
 
 
-def seed_demo_data(session: Session, *, include_samples: bool = True) -> dict[str, str]:
+def seed_demo_data(
+    session: Session,
+    *,
+    include_samples: bool = True,
+    include_demo_accounts: bool = True,
+) -> dict[str, str]:
+    if include_samples and not include_demo_accounts:
+        raise ValueError("Dữ liệu mẫu đầy đủ cần có tài khoản demo.")
     now = datetime.now(tz=VN_TZ)
     existing = session.scalar(select(Homestay).limit(1))
     if existing is not None:
@@ -68,31 +76,48 @@ def seed_demo_data(session: Session, *, include_samples: bool = True) -> dict[st
     session.add(homestay)
     session.flush()
 
-    # 4 tài khoản mẫu theo đúng 4 vai trò RBAC + 1 tài khoản khách đang có công nợ OVERDUE_DEBT (Phase 8)
-    demo_users = [
-        ("owner@smarthomestay.vn", "Lê Chủ Cơ Sở", "0901234567", "Owner@Demo2026!", ROLE_OWNER, homestay_id, False),
-        ("manager@smarthomestay.vn", "Trần Quản Lý", "0902345678", "Manager@Demo2026!", ROLE_MANAGER, homestay_id, False),
-        ("staff@smarthomestay.vn", "Nguyễn Dọn Phòng", "0903456789", "Staff@Demo2026!", ROLE_HOUSEKEEPING_STAFF, homestay_id, False),
-        ("0987654321", "Nguyễn Văn Minh", "0987654321", "Guest@Demo2026!", ROLE_GUEST, None, False),
-        ("0977112233", "Lê Công Nợ", "0977112233", "Guest@Demo2026!", ROLE_GUEST, None, True),
-    ]
     user_map: dict[str, User] = {}
-    for idx, (login_id, full_name, phone, pwd, role, hs_id, is_debt_blocked) in enumerate(demo_users):
-        u = User(
-            id=owner_id if idx == 0 else uuid.uuid4(),
-            homestay_id=hs_id,
-            email_or_phone=login_id,
-            full_name=full_name,
-            phone=phone,
-            password_hash=AuthService.hash_password(pwd),
-            role=role,
-            permissions_json=list(DEFAULT_PERMISSIONS_BY_ROLE[role]),
-            debt_blocked=is_debt_blocked,
-            is_active=True,
+    if include_demo_accounts:
+        # Chỉ bật các tài khoản mật khẩu mẫu trong môi trường demo cục bộ.
+        demo_users = [
+            ("owner@smarthomestay.vn", "Lê Chủ Cơ Sở", "0901234567", "Owner@Demo2026!", ROLE_OWNER, homestay_id, False),
+            ("manager@smarthomestay.vn", "Trần Quản Lý", "0902345678", "Manager@Demo2026!", ROLE_MANAGER, homestay_id, False),
+            ("staff@smarthomestay.vn", "Nguyễn Dọn Phòng", "0903456789", "Staff@Demo2026!", ROLE_HOUSEKEEPING_STAFF, homestay_id, False),
+            ("0987654321", "Nguyễn Văn Minh", "0987654321", "Guest@Demo2026!", ROLE_GUEST, None, False),
+            ("0977112233", "Lê Công Nợ", "0977112233", "Guest@Demo2026!", ROLE_GUEST, None, True),
+        ]
+        for idx, (login_id, full_name, phone, pwd, role, hs_id, is_debt_blocked) in enumerate(demo_users):
+            user = User(
+                id=owner_id if idx == 0 else uuid.uuid4(),
+                homestay_id=hs_id,
+                email_or_phone=login_id,
+                full_name=full_name,
+                phone=phone,
+                password_hash=AuthService.hash_password(pwd),
+                role=role,
+                permissions_json=list(DEFAULT_PERMISSIONS_BY_ROLE[role]),
+                debt_blocked=is_debt_blocked,
+                is_active=True,
+                created_at=now,
+            )
+            session.add(user)
+            user_map[login_id] = user
+    else:
+        # Tài khoản bị vô hiệu hóa chỉ giữ khóa ngoại created_by_user_id cho nội quy.
+        # Không cấp tài khoản quản trị với mật khẩu mẫu khi khởi tạo dịch vụ công khai.
+        system_actor = User(
+            id=owner_id,
+            homestay_id=homestay_id,
+            email_or_phone=f"system-{uuid.uuid4().hex}@invalid.local",
+            full_name="Tài khoản hệ thống",
+            phone="0000000000",
+            password_hash=AuthService.hash_password(secrets.token_urlsafe(32)),
+            role=ROLE_OWNER,
+            permissions_json=[],
+            is_active=False,
             created_at=now,
         )
-        session.add(u)
-        user_map[login_id] = u
+        session.add(system_actor)
     session.flush()
 
     general_rule = HouseRuleVersion(

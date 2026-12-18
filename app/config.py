@@ -59,8 +59,8 @@ class Settings:
 
     @property
     def is_sandbox_enabled(self) -> bool:
-        """Chỉ bật sandbox cho thanh toán giả lập ở development hoặc test."""
-        return self.app_env in ("development", "test") and self.payment_provider == "mock"
+        """Chỉ bật sandbox khi thanh toán giả lập ở môi trường không production."""
+        return self.app_env in ("development", "test", "staging") and self.payment_provider == "mock"
 
     def validate_startup_security(self) -> None:
         """Khóa cứng chặn mọi cấu hình giả lập khi chạy ở môi trường production."""
@@ -75,6 +75,27 @@ class Settings:
                 raise RuntimeError(
                     "Lỗi cấu hình SePay: cần SEPAY_BANK_CODE, SEPAY_ACCOUNT_NUMBER và bí mật webhook theo phương thức đã chọn."
                 )
+        if self.app_env == "staging":
+            if len(self.app_secret_key) < 32 or self.app_secret_key == "dev-only-secret-key-change-in-production-32bytes":
+                raise RuntimeError("Lỗi cấu hình staging: APP_SECRET_KEY phải là khóa riêng dài tối thiểu 32 ký tự.")
+            try:
+                pin_key = bytes.fromhex(self.pin_encryption_key_hex)
+            except ValueError as exc:
+                raise RuntimeError("Lỗi cấu hình staging: PIN_ENCRYPTION_KEY_HEX phải là 64 ký tự hex.") from exc
+            if len(pin_key) != 32 or self.pin_encryption_key_hex == "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff":
+                raise RuntimeError("Lỗi cấu hình staging: PIN_ENCRYPTION_KEY_HEX phải là khóa riêng 32 byte.")
+            try:
+                cccd_key = bytes.fromhex(self.cccd_encryption_key_hex)
+            except ValueError as exc:
+                raise RuntimeError("Lỗi cấu hình staging: CCCD_ENCRYPTION_KEY_HEX phải là 64 ký tự hex.") from exc
+            if len(cccd_key) != 32 or self.cccd_encryption_key_hex == DEFAULT_DEV_CCCD_ENCRYPTION_KEY_HEX:
+                raise RuntimeError("Lỗi cấu hình staging: CCCD_ENCRYPTION_KEY_HEX phải là khóa riêng 32 byte.")
+            for name, value in (
+                ("PAYMENT_WEBHOOK_SECRET", self.payment_webhook_secret),
+                ("LOCK_WEBHOOK_SECRET", self.lock_webhook_secret),
+            ):
+                if len(value) < 32 or value.startswith("dev-"):
+                    raise RuntimeError(f"Lỗi cấu hình staging: {name} phải là bí mật riêng dài tối thiểu 32 ký tự.")
         if self.app_env == "production":
             for name, val in [
                 ("CCCD_PROVIDER", self.cccd_provider),

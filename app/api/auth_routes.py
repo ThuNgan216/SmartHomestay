@@ -52,7 +52,7 @@ class LoginIn(BaseModel):
 
 def _set_session_cookie(response: Response, user: User) -> None:
     token = AuthService.create_session_token(user.id)
-    is_prod = get_settings().app_env == "production"
+    is_prod = get_settings().app_env not in ("development", "test")
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
